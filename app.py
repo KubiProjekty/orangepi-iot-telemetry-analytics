@@ -651,3 +651,14 @@ elif zakladka == "📡 Eter Radiowy 433 MHz":
             tab_sdr["Wilgotnosc_Wysw"] = tab_sdr["Wilgotnosc_proc"].apply(lambda x: f"{x:.0f} %" if pd.notna(x) else "—")
             tab_sdr["Bateria_Wysw"] = tab_sdr["Bateria_OK"].astype(str).replace({"1": "🔋 OK", "1.0": "🔋 OK", "0": "🪫 Słaba", "0.0": "🪫 Słaba", "": "—", "nan": "—", "None": "—"})
             st.dataframe(tab_sdr[["Data", "Model", "ID_Urzadzenia", "Kanal", "Temperatura_Wysw", "Wilgotnosc_Wysw", "Bateria_Wysw"]], use_container_width=True, hide_index=True, height=360, column_config={"Data": st.column_config.DatetimeColumn("Czas odbioru", format="DD.MM.YYYY HH:mm:ss"), "Model": st.column_config.TextColumn("Typ urządzenia"), "ID_Urzadzenia": st.column_config.TextColumn("ID nadajnika"), "Kanal": st.column_config.TextColumn("Kanał"), "Temperatura_Wysw": st.column_config.TextColumn("Temperatura"), "Wilgotnosc_Wysw": st.column_config.TextColumn("Wilgotność"), "Bateria_Wysw": st.column_config.TextColumn("Bateria")})
+
+    with st.container(border=True):
+        st.subheader("⏱️ Puls pasma 433.92 MHz – oś czasu odebranych transmisji")
+        fig_pulse = px.scatter(
+            sdr_f.sort_values("Data"), x="Data", y="Model", color="Model",
+            hover_data=["ID_Urzadzenia", "Temperatura_C", "Wilgotnosc_proc"],
+            labels={"Data": "Dokładny czas transmisji", "Model": "Urządzenie radiowe"}
+        )
+        fig_pulse.update_traces(marker=dict(size=10, symbol="diamond"))
+        fig_pulse.update_layout(height=260, showlegend=False)
+        st.plotly_chart(fig_pulse, use_container_width=True)
