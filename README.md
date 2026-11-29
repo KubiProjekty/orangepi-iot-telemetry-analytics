@@ -49,3 +49,10 @@ Kompleksowy projekt **End-to-End Data Engineering, Analytics Engineering & BI** 
 Projekt został rozbudowany o **drugi niezależny serwer brzegowy Linux (Orange Pi + odbiornik USB RTL-SDR RTL2832U)** pracujący równolegle w sieci:
 - **Ciągły nasłuch radiowy 24/7 (`systemd` + `rtl_433`):** Przechwytywanie na żywo transmisji w paśmie **433.92 MHz** (m.in. lokalne stacje pogodowe `Nexus-TH` oraz piloty samochodowe `Ford-CarRemote` ze zmiennym kodem *rolling code*).
 - **Fuzja danych fizycznych i chmurowych:** Zestawienie w czasie rzeczywistym temperatury i wilgotności odebranej bezpośrednio z anteny z prognozą z Open-Meteo API (`5. zakładka w Streamlit: Eter Radiowy 433 MHz`).
+
+### Moduł 7: Multi-Node Edge IoT & Odbiornik Radiowy RTL-SDR (`orangepi-sdr`)
+
+Cel: Rozbudowa architektury o drugi niezależny serwer brzegowy Linux odbierający fizyczne sygnały radiowe z powietrza i łączący je z danymi z chmury.
+
+* **Ciągły nasłuch radiowy 24/7 (`systemd` + `rtl_433`):** Usługa systemowa `rtl433-nasluch.service` przechwytująca na żywo transmisje w paśmie `433.92 MHz` (lokalne czujniki pogodowe `Nexus-TH` oraz piloty samochodowe `Ford-CarRemote` ze zmiennym kodem *rolling code*).
+* **Fuzja danych fizycznych i API (`app.py`):** Rozbudowa aplikacji Streamlit do **5 zakładek** (dodanie modułu *Kursy Walut NBP* oraz *Eter Radiowy 433 MHz* porównującego temperaturę i wilgotność z anteny z prognozą Open-Meteo).
