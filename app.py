@@ -89,63 +89,76 @@ if zakladka == "✈️ Radar Lotniczy":
     if len(loty_f) > 0:
         m1, m2 = st.columns([1.4, 1])
         with m1:
-            st.subheader("🌍 Mapa Świata: Kraje pochodzenia wykrytych samolotów")
-            kraje_agg = loty_f.groupby('Kraj_Pochodzenia').agg(
-                Liczba_Lotow=('ICAO24', 'count'),
-                Unikalne_Maszyny=('ICAO24', 'nunique'),
-                Sr_Wysokosc_m=('Wysokosc_m', 'mean')
-            ).reset_index()
-            kraje_agg['Sr_Wysokosc_m'] = kraje_agg['Sr_Wysokosc_m'].round(0)
-            fig_map = px.choropleth(
-                kraje_agg, locations="Kraj_Pochodzenia", locationmode="country names",
-                color="Liczba_Lotow", hover_name="Kraj_Pochodzenia",
-                hover_data={"Liczba_Lotow": True, "Unikalne_Maszyny": True, "Sr_Wysokosc_m": True},
-                color_continuous_scale="YlOrRd",
-                labels={"Liczba_Lotow": "Przeloty", "Unikalne_Maszyny": "Maszyny", "Sr_Wysokosc_m": "Śr. pułap [m]"}
-            )
-            fig_map.update_geos(showframe=False, showcoastlines=True, projection_type="natural earth", bgcolor="rgba(0,0,0,0)")
-            fig_map.update_layout(margin=dict(l=0, r=0, t=10, b=0), height=380)
-            st.plotly_chart(fig_map, use_container_width=True)
-        with m2:
-            st.subheader("🧭 Korytarze powietrzne (Kierunek lotu 0°–360°)")
-            if 'Kierunek_st' in loty_f.columns:
-                kier_df = loty_f.dropna(subset=['Kierunek_st']).copy()
-                kier_df['Sektor'] = ((kier_df['Kierunek_st'] + 11.25) // 22.5 * 22.5) % 360
-                roza = kier_df.groupby('Sektor').size().reset_index(name='Liczba_Lotow')
-                fig_polar = px.bar_polar(
-                    roza, r="Liczba_Lotow", theta="Sektor",
-                    color="Liczba_Lotow", color_continuous_scale="Blues",
-                    labels={"Liczba_Lotow": "Liczba przelotów", "Sektor": "Kierunek [°]"}
+            with st.container(border=True):
+                st.subheader("🌍 Mapa Świata: Kraje pochodzenia wykrytych samolotów")
+                kraje_agg = loty_f.groupby('Kraj_Pochodzenia').agg(
+                    Liczba_Lotow=('ICAO24', 'count'),
+                    Unikalne_Maszyny=('ICAO24', 'nunique'),
+                    Sr_Wysokosc_m=('Wysokosc_m', 'mean')
+                ).reset_index()
+                kraje_agg['Sr_Wysokosc_m'] = kraje_agg['Sr_Wysokosc_m'].round(0)
+                fig_map = px.choropleth(
+                    kraje_agg, locations="Kraj_Pochodzenia", locationmode="country names",
+                    color="Liczba_Lotow", hover_name="Kraj_Pochodzenia",
+                    hover_data={"Liczba_Lotow": True, "Unikalne_Maszyny": True, "Sr_Wysokosc_m": True},
+                    color_continuous_scale="YlOrRd",
+                    labels={"Liczba_Lotow": "Przeloty", "Unikalne_Maszyny": "Maszyny", "Sr_Wysokosc_m": "Śr. pułap [m]"}
                 )
-                fig_polar.update_layout(margin=dict(l=20, r=20, t=20, b=20), height=380, showlegend=False)
-                st.plotly_chart(fig_polar, use_container_width=True)
+                fig_map.update_geos(showframe=False, showcoastlines=True, projection_type="natural earth", bgcolor="rgba(0,0,0,0)")
+                fig_map.update_layout(margin=dict(l=0, r=0, t=10, b=0), height=380)
+                st.plotly_chart(fig_map, use_container_width=True)
+        with m2:
+            with st.container(border=True):
+                st.subheader("🧭 Korytarze powietrzne (Kierunek lotu 0°–360°)")
+                if 'Kierunek_st' in loty_f.columns:
+                    kier_df = loty_f.dropna(subset=['Kierunek_st']).copy()
+                    kier_df['Sektor'] = ((kier_df['Kierunek_st'] + 11.25) // 22.5 * 22.5) % 360
+                    roza = kier_df.groupby('Sektor').size().reset_index(name='Liczba_Lotow')
+                    fig_polar = px.bar_polar(
+                        roza, r="Liczba_Lotow", theta="Sektor",
+                        color="Liczba_Lotow", color_continuous_scale="Blues",
+                        labels={"Liczba_Lotow": "Liczba przelotów", "Sektor": "Kierunek [°]"}
+                    )
+                    fig_polar.update_layout(margin=dict(l=20, r=20, t=20, b=20), height=380, showlegend=False)
+                    st.plotly_chart(fig_polar, use_container_width=True)
 
         st.divider()
         w1, w2 = st.columns(2)
         with w1:
-            st.subheader("📈 Profil lotu: Prędkość vs Wysokość (Tranzyt vs Wznoszenie)")
-            loty_f['Profil_Lotu'] = np.where(loty_f['Wysokosc_m'] >= 9000, "Tranzyt (>= 9 000 m)", "Wznoszenie / Zniżanie (< 9 000 m)")
-            fig_sc = px.scatter(
-                loty_f, x="Predkosc_kmh", y="Wysokosc_m", color="Profil_Lotu",
-                hover_data=["Numer_Lotu", "Kraj_Pochodzenia", "Data"],
-                labels={"Predkosc_kmh": "Prędkość [km/h]", "Wysokosc_m": "Wysokość [m]", "Profil_Lotu": "Faza lotu"}
-            )
-            fig_sc.update_layout(height=360)
-            st.plotly_chart(fig_sc, use_container_width=True)
+            with st.container(border=True):
+                st.subheader("📈 Profil lotu: Prędkość vs Wysokość (Tranzyt vs Wznoszenie)")
+                loty_f['Profil_Lotu'] = np.where(loty_f['Wysokosc_m'] >= 9000, "Tranzyt (>= 9 000 m)", "Wznoszenie / Zniżanie (< 9 000 m)")
+                fig_sc = px.scatter(
+                    loty_f, x="Predkosc_kmh", y="Wysokosc_m", color="Profil_Lotu",
+                    hover_data=["Numer_Lotu", "Kraj_Pochodzenia", "Data"],
+                    labels={"Predkosc_kmh": "Prędkość [km/h]", "Wysokosc_m": "Wysokość [m]", "Profil_Lotu": "Faza lotu"}
+                )
+                fig_sc.update_layout(height=360)
+                st.plotly_chart(fig_sc, use_container_width=True)
         with w2:
-            st.subheader("🔥 Aktywność godzinowa TOP 10 krajów (Mapa ciepła)")
-            top10 = loty_f['Kraj_Pochodzenia'].value_counts().head(10).index
-            heat_df = loty_f[loty_f['Kraj_Pochodzenia'].isin(top10)].copy()
-            heat_df['Godzina'] = heat_df['Data'].dt.hour
-            piv = heat_df.pivot_table(index='Kraj_Pochodzenia', columns='Godzina', values='ICAO24', aggfunc='count', fill_value=0)
-            fig_heat = px.imshow(piv, aspect="auto", color_continuous_scale="Viridis", labels=dict(x="Godzina doby", y="Kraj pochodzenia", color="Przeloty"))
-            fig_heat.update_layout(height=360)
-            st.plotly_chart(fig_heat, use_container_width=True)
+            with st.container(border=True):
+                st.subheader("🔥 Aktywność godzinowa TOP 10 krajów (Mapa ciepła)")
+                top10 = loty_f['Kraj_Pochodzenia'].value_counts().head(10).index
+                heat_df = loty_f[loty_f['Kraj_Pochodzenia'].isin(top10)].copy()
+                heat_df['Godzina'] = heat_df['Data'].dt.hour
+                piv = heat_df.pivot_table(index='Kraj_Pochodzenia', columns='Godzina', values='ICAO24', aggfunc='count', fill_value=0)
+                fig_heat = px.imshow(piv, aspect="auto", color_continuous_scale="Viridis", labels=dict(x="Godzina doby", y="Kraj pochodzenia", color="Przeloty"))
+                fig_heat.update_layout(height=360)
+                st.plotly_chart(fig_heat, use_container_width=True)
 
-        st.subheader("📋 Ostatnie przeloty (przefiltrowane)")
-        st.dataframe(loty_f.drop(columns=['Profil_Lotu'], errors='ignore').sort_values("Data", ascending=False).head(30), use_container_width=True)
-        csv_loty = loty_f.to_csv(index=False).encode('utf-8')
-        st.download_button("📥 Pobierz przefiltrowane loty (CSV)", data=csv_loty, file_name="przefiltrowane_loty.csv", mime="text/csv")
+        with st.container(border=True):
+            st.subheader("📋 Ostatnie przeloty (przefiltrowane)")
+            tab_df = loty_f.drop(columns=['Profil_Lotu'], errors='ignore').sort_values("Data", ascending=False).head(30)
+            st.dataframe(tab_df, use_container_width=True, hide_index=True, column_config={
+                "Data": st.column_config.DatetimeColumn("Data i godzina", format="DD.MM.YYYY HH:mm"),
+                "ICAO24": st.column_config.TextColumn("Kod maszyny"),
+                "Numer_Lotu": st.column_config.TextColumn("Numer lotu"),
+                "Kraj_Pochodzenia": st.column_config.TextColumn("Kraj pochodzenia"),
+                "Wysokosc_m": st.column_config.ProgressColumn("Wysokość [m]", format="%d m", min_value=0, max_value=13000),
+                "Predkosc_kmh": st.column_config.ProgressColumn("Prędkość [km/h]", format="%d km/h", min_value=0, max_value=1100),
+                "Kierunek_st": st.column_config.NumberColumn("Kierunek", format="%d°")
+            })
+            st.download_button("📥 Pobierz przefiltrowane loty (CSV)", data=loty_f.to_csv(index=False).encode('utf-8'), file_name="przefiltrowane_loty.csv", mime="text/csv")
     else:
         st.info("Brak przelotów spełniających wybrane kryteria filtrowania.")
 
