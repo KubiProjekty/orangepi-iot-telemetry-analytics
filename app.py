@@ -70,7 +70,8 @@ with tab2:
         g1, g2 = st.columns(2)
         with g1:
             st.subheader("Temperatura w czasie [°C]")
-            st.plotly_chart(px.line(pog_f, x="Data", y="Temp_C", color="Miasto", markers=True), use_container_width=True)
+            pog_gap = pog_f.set_index("Data").groupby("Miasto")["Temp_C"].resample("1h").mean().reset_index()
+            st.plotly_chart(px.line(pog_gap, x="Data", y="Temp_C", color="Miasto", markers=True), use_container_width=True)
         with g2:
             st.subheader("Statystyki: Min / Średnia / Max")
             st_t = pog_f.groupby("Miasto")['Temp_C'].agg(['min', 'mean', 'max']).reset_index().melt(id_vars='Miasto', var_name='Miara', value_name='Temp_C')
@@ -80,7 +81,8 @@ with tab2:
             st.subheader("🌫️ Aktualny Smog PM2.5 (µg/m³)")
             cols_s = st.columns(len(ost_s))
             for i, r in ost_s.iterrows(): cols_s[i].metric(r['Miasto'], f"{r['PM2_5']:.1f} µg/m³")
-            st.plotly_chart(px.line(smog_f, x="Data", y="PM2_5", color="Miasto", markers=True), use_container_width=True)
+            smog_gap = smog_f.set_index("Data").groupby("Miasto")["PM2_5"].resample("1h").mean().reset_index()
+            st.plotly_chart(px.line(smog_gap, x="Data", y="PM2_5", color="Miasto", markers=True), use_container_width=True)
         st.divider()
         st.subheader("🔽 Aktualne Ciśnienie (hPa)")
         cols_p = st.columns(len(ost_p))
