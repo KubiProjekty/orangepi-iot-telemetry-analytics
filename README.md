@@ -22,7 +22,7 @@ Kompleksowy projekt **End-to-End Data Engineering, Analytics Engineering & BI** 
    * **Model Gwiazdy (`hurtownia_bi/model_gwiazdy_bigquery.sql`):** Warstwa analityczna `iot_warehouse` podzielona na tabele wymiarów (`dim_czas`, `dim_miasta`) oraz faktów (`fact_loty`, `fact_pogoda_smog`) z agregacją godzinową eliminującą błąd złączeń *fan-out*.
 4. **Warstwa Business Intelligence & Prezentacji:**
    * **Power BI Desktop (`hurtownia_bi/orangepi_iot_raport.pbix`):** Interaktywny raport połączony bezpośrednio z Google BigQuery z autorskimi miarami w języku **DAX** (`CALCULATE`, `DIVIDE`, udział lotów tranzytowych, średni pułap lotów wg pory dnia).
-   * **Streamlit Cloud (`app.py`):** 3-zakładkowa aplikacja webowa (*Radar Lotniczy*, *Pogoda & Smog*, *Telemetria Orange Pi*) ze średnią kroczącą, korelacją sprzętową i obsługą przerw w zasilaniu.
+   * **Streamlit Cloud (`app.py`):** 4-zakładkowa aplikacja webowa (*Radar Lotniczy* z Mapą Świata i różą kierunków, *Pogoda 3-zakładkowa aplikacja webowa (*Radar Lotniczy*, *Pogoda & Smog*, *Telemetria Orange Pi*) Smog* z Mapą Polski i korelacją wiatru, *Telemetria Orange Pi* z zegarami Gauge oraz *Kursy Walut NBP* z kalkulatorem historycznym) ze średnią kroczącą, korelacją sprzętową i obsługą przerw w zasilaniu.
 
 ---
 
