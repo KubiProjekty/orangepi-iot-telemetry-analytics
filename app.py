@@ -21,13 +21,14 @@ def wczytaj_dane():
     smog = pd.read_csv(base_url + "historia_smogu.csv")
     zdrowie = pd.read_csv(base_url + "historia_zdrowia.csv")
     waluty = pd.read_csv(base_url + "historia_walut.csv")
-    for df in [loty, pogoda, smog, zdrowie, waluty]:
+    sdr = pd.read_csv(base_url + "historia_sdr_433.csv")
+    for df in [loty, pogoda, smog, zdrowie, waluty, sdr]:
         df['Data'] = pd.to_datetime(df['Data'])
         if 'Miasto' in df.columns:
             df['Miasto'] = df['Miasto'].astype(str).str.replace('_', ' ')
-    return loty[loty['Predkosc_kmh'] <= 1200].copy(), pogoda, smog, zdrowie, waluty
+    return loty[loty['Predkosc_kmh'] <= 1200].copy(), pogoda, smog, zdrowie, waluty, sdr
 
-df_loty, df_pogoda, df_smog, df_zdrowie, df_waluty = wczytaj_dane()
+df_loty, df_pogoda, df_smog, df_zdrowie, df_waluty, df_sdr = wczytaj_dane()
 
 st.markdown("""
 <style>
@@ -55,7 +56,7 @@ div[role='radiogroup'] label p {
 """, unsafe_allow_html=True)
 zakladka = st.radio(
     "Wybierz moduł:",
-    ["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi", "💱 Kursy Walut NBP"],
+    ["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi", "💱 Kursy Walut NBP", "📡 Eter Radiowy 433 MHz"],
     horizontal=True,
     label_visibility="collapsed"
 )
@@ -70,7 +71,7 @@ def filtruj_czas(df):
     godz = {"Ostatnie 3 godziny": 3, "Ostatnie 12 godzin": 12, "Ostatnie 24 godziny": 24, "Ostatnie 3 dni": 72}[zakres]
     return df[df['Data'] >= df['Data'].max() - pd.Timedelta(hours=godz)]
 
-df_loty_c, df_pogoda_c, df_smog_c, df_zdrowie_c, df_waluty_c = filtruj_czas(df_loty), filtruj_czas(df_pogoda), filtruj_czas(df_smog), filtruj_czas(df_zdrowie), filtruj_czas(df_waluty)
+df_loty_c, df_pogoda_c, df_smog_c, df_zdrowie_c, df_waluty_c, df_sdr_c = filtruj_czas(df_loty), filtruj_czas(df_pogoda), filtruj_czas(df_smog), filtruj_czas(df_zdrowie), filtruj_czas(df_waluty), filtruj_czas(df_sdr)
 
 if zakladka == "✈️ Radar Lotniczy":
     st.sidebar.divider()
@@ -575,3 +576,76 @@ elif zakladka == "💱 Kursy Walut NBP":
                     use_container_width=True, hide_index=True, height=390
                 )
                 st.download_button("📥 Pobierz historię kursów NBP (CSV)", data=df_w.to_csv(index=False).encode("utf-8"), file_name="kursy_nbp.csv", mime="text/csv")
+
+elif zakladka == "📡 Eter Radiowy 433 MHz":
+    st.sidebar.divider()
+    st.sidebar.header("📡 Filtry eteru 433 MHz")
+    modele_sdr = sorted(df_sdr["Model"].dropna().unique())
+    wybrane_modele = st.sidebar.multiselect("Wykryte urządzenia radiowe:", modele_sdr, default=modele_sdr)
+
+    sdr_f = df_sdr_c[df_sdr_c["Model"].isin(wybrane_modele)].copy() if len(df_sdr_c) > 0 else df_sdr[df_sdr["Model"].isin(wybrane_modele)].copy()
+    sdr_f["Temperatura_C"] = pd.to_numeric(sdr_f["Temperatura_C"], errors="coerce")
+    sdr_f["Wilgotnosc_proc"] = pd.to_numeric(sdr_f["Wilgotnosc_proc"], errors="coerce")
+    czujniki_temp = sdr_f.dropna(subset=["Temperatura_C"])
+
+    s1, s2, s3, s4 = st.columns(4)
+    with s1:
+        with st.container(border=True):
+            st.metric("📻 Odebrane ramki SDR", len(sdr_f))
+    with s2:
+        with st.container(border=True):
+            st.metric("📟 Unikalne nadajniki", sdr_f["ID_Urzadzenia"].nunique())
+    with s3:
+        with st.container(border=True):
+            ost_t_sdr = f"{czujniki_temp['Temperatura_C'].iloc[-1]:.1f} °C" if len(czujniki_temp) > 0 else "Brak"
+            st.metric("🌡️ Czujnik radiowy (Nexus)", ost_t_sdr)
+    with s4:
+        with st.container(border=True):
+            ost_h_sdr = f"{czujniki_temp['Wilgotnosc_proc'].iloc[-1]:.0f} %" if len(czujniki_temp) > 0 and pd.notna(czujniki_temp['Wilgotnosc_proc'].iloc[-1]) else "Brak"
+            st.metric("💧 Wilgotność radiowa", ost_h_sdr)
+
+    w1, w2 = st.columns([1.4, 1])
+    with w1:
+        with st.container(border=True):
+            st.subheader("🌡️ Fizyczny czujnik 433 MHz vs Prognoza API (Mińsk Maz.)")
+            fig_por = go.Figure()
+            if len(czujniki_temp) > 0:
+                fig_por.add_trace(go.Scatter(
+                    x=czujniki_temp["Data"], y=czujniki_temp["Temperatura_C"],
+                    mode="lines+markers", name="Antena RTL-SDR (Nexus-TH 433 MHz)",
+                    line=dict(color="#7C3AED", width=3), marker=dict(size=8)
+                ))
+            minsk_api = df_pogoda_c[df_pogoda_c["Miasto"] == "Minsk Mazowiecki"].sort_values("Data")
+            if len(minsk_api) > 0:
+                fig_por.add_trace(go.Scatter(
+                    x=minsk_api["Data"], y=minsk_api["Temp_C"],
+                    mode="lines+markers", name="API Open-Meteo (Mińsk Maz.)",
+                    line=dict(color="#DC2626", width=2, dash="dash"), marker=dict(size=6)
+                ))
+            fig_por.update_layout(height=360, yaxis_title="Temperatura [°C]", legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+            st.plotly_chart(fig_por, use_container_width=True)
+
+    with w2:
+        with st.container(border=True):
+            st.subheader("📊 Aktywność nadajników w eterze 433 MHz")
+            rozklad_sdr = sdr_f["Model"].value_counts().reset_index()
+            rozklad_sdr.columns = ["Model", "Liczba_Ramek"]
+            fig_bar_sdr = px.bar(rozklad_sdr, x="Model", y="Liczba_Ramek", color="Model", text_auto=True)
+            fig_bar_sdr.update_layout(height=360, showlegend=False, yaxis_title="Odebrane pakiety")
+            st.plotly_chart(fig_bar_sdr, use_container_width=True)
+
+    with st.container(border=True):
+        st.subheader("📋 Logi odebranych transmisji radiowych (433.92 MHz)")
+        st.dataframe(
+            sdr_f.sort_values("Data", ascending=False).head(30),
+            use_container_width=True, hide_index=True,
+            column_config={
+                "Data": st.column_config.DatetimeColumn("Czas odbioru", format="DD.MM.YYYY HH:mm:ss"),
+                "Model": st.column_config.TextColumn("Typ urządzenia"),
+                "ID_Urzadzenia": st.column_config.TextColumn("ID nadajnika"),
+                "Kanal": st.column_config.TextColumn("Kanał"),
+                "Temperatura_C": st.column_config.NumberColumn("Temperatura [°C]", format="%.2f °C"),
+                "Wilgotnosc_proc": st.column_config.NumberColumn("Wilgotność [%]", format="%d %%"),
+                "Bateria_OK": st.column_config.TextColumn("Bateria (1=OK)")
+            }
+        )
