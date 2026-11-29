@@ -220,19 +220,34 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
         st.divider()
         g1, g2 = st.columns(2)
         with g1:
-            st.subheader("📈 Temperatura w czasie [°C]")
+            st.subheader("📈 Przebieg temperatury w czasie [°C]")
             pog_gap = pog_f.set_index("Data").groupby("Miasto")["Temp_C"].resample("1h").mean().reset_index()
-            st.plotly_chart(px.line(pog_gap, x="Data", y="Temp_C", color="Miasto", markers=True), use_container_width=True)
+            fig_t_line = px.line(
+                pog_gap, x="Data", y="Temp_C", color="Miasto", markers=True,
+                labels={"Data": "Czas pomiaru", "Temp_C": "Temperatura [°C]"}
+            )
+            fig_t_line.add_hline(y=0, line_dash="dash", line_color="#64748B", annotation_text="0°C")
+            fig_t_line.update_traces(line=dict(width=3), marker=dict(size=7))
+            fig_t_line.update_layout(height=380, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+            st.plotly_chart(fig_t_line, use_container_width=True)
         with g2:
-            st.subheader("💨 Wpływ wiatru na smog PM2.5 (Korelacja)")
+            st.subheader("💨 Średni smog PM2.5 a siła wiatru (Przedziały)")
             p_h = pog_f.set_index("Data").groupby("Miasto")["Wiatr_kmh"].resample("1h").mean().reset_index()
             s_h = smog_f.set_index("Data").groupby("Miasto")["PM2_5"].resample("1h").mean().reset_index()
             kor_df = p_h.merge(s_h, on=["Miasto", "Data"]).dropna()
-            if len(kor_df) > 2:
-                fig_kor = px.scatter(
-                    kor_df, x="Wiatr_kmh", y="PM2_5", color="Miasto",
-                    labels={"Wiatr_kmh": "Prędkość wiatru [km/h]", "PM2_5": "Smog PM2.5 [µg/m³]"}
+            if len(kor_df) > 0:
+                kor_df["Strefa_Wiatru"] = pd.cut(
+                    kor_df["Wiatr_kmh"],
+                    bins=[-1, 10, 18, 200],
+                    labels=["1. Słaby (< 10 km/h)", "2. Umiarkowany (10–18 km/h)", "3. Silny (> 18 km/h)"]
                 )
+                wiatr_agg = kor_df.groupby(["Strefa_Wiatru", "Miasto"], observed=True)["PM2_5"].mean().round(1).reset_index()
+                fig_kor = px.bar(
+                    wiatr_agg, x="Strefa_Wiatru", y="PM2_5", color="Miasto", barmode="group", text_auto=True,
+                    labels={"Strefa_Wiatru": "Siła wiatru", "PM2_5": "Średni smog PM2.5 [µg/m³]"}
+                )
+                fig_kor.update_traces(textfont=dict(size=13), textposition="outside")
+                fig_kor.update_layout(height=380, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
                 st.plotly_chart(fig_kor, use_container_width=True)
 
         st.divider()
