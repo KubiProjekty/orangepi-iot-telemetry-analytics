@@ -135,16 +135,66 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
         cols_t = st.columns(len(ost_p))
         for i, r in ost_p.iterrows(): cols_t[i].metric(r['Miasto'], f"{r['Temp_C']:.1f} °C")
         st.divider()
+
+        mp1, mp2 = st.columns([1.2, 1])
+        with mp1:
+            st.subheader("🇵🇱 Mapa Polski: Średnia Temperatura (kolor) i Smog PM2.5 (wielkość)")
+            wsp = pd.DataFrame({
+                "Miasto": ["Minsk Mazowiecki", "Annopol", "Krakow"],
+                "lat": [52.1794, 50.8842, 50.0647],
+                "lon": [21.5725, 21.8617, 19.9450]
+            })
+            t_agg = pog_f.groupby("Miasto").agg(Sr_Temp=("Temp_C", "mean"), Sr_Wiatr=("Wiatr_kmh", "mean")).reset_index()
+            s_agg = smog_f.groupby("Miasto").agg(Sr_PM25=("PM2_5", "mean")).reset_index()
+            mapa_df = wsp.merge(t_agg, on="Miasto", how="inner").merge(s_agg, on="Miasto", how="left")
+            mapa_df["Sr_Temp"] = mapa_df["Sr_Temp"].round(1)
+            mapa_df["Sr_PM25"] = mapa_df["Sr_PM25"].fillna(10).round(1)
+            mapa_df["Sr_Wiatr"] = mapa_df["Sr_Wiatr"].round(1)
+
+            fig_pl = px.scatter_geo(
+                mapa_df, lat="lat", lon="lon", hover_name="Miasto",
+                color="Sr_Temp", size="Sr_PM25", text="Miasto",
+                color_continuous_scale="RdYlBu_r", size_max=32,
+                hover_data={"lat": False, "lon": False, "Sr_Temp": True, "Sr_PM25": True, "Sr_Wiatr": True},
+                labels={"Sr_Temp": "Śr. Temp [°C]", "Sr_PM25": "Śr. PM2.5 [µg/m³]", "Sr_Wiatr": "Śr. Wiatr [km/h]"}
+            )
+            fig_pl.update_traces(textposition="top center", textfont=dict(size=13, color="black"))
+            fig_pl.update_geos(
+                center=dict(lat=51.9, lon=19.4), projection_scale=16,
+                showcountries=True, countrycolor="Gray", showland=True, landcolor="#F4F6F9",
+                showrivers=True, rivercolor="#BBD8F2", bgcolor="rgba(0,0,0,0)"
+            )
+            fig_pl.update_layout(margin=dict(l=0, r=0, t=10, b=0), height=380)
+            st.plotly_chart(fig_pl, use_container_width=True)
+
+        with mp2:
+            st.subheader("📊 Porównanie temperatur: Min / Średnia / Max")
+            stat_p = pog_f.groupby("Miasto")["Temp_C"].agg(["min", "mean", "max"]).round(1).reset_index()
+            stat_p.columns = ["Miasto", "Min [°C]", "Średnia [°C]", "Max [°C]"]
+            stat_melt = stat_p.melt(id_vars="Miasto", var_name="Metryka", value_name="Temperatura [°C]")
+            fig_bar_t = px.bar(stat_melt, x="Miasto", y="Temperatura [°C]", color="Metryka", barmode="group", text_auto=True)
+            fig_bar_t.update_layout(height=240, margin=dict(l=0, r=0, t=10, b=0))
+            st.plotly_chart(fig_bar_t, use_container_width=True)
+            st.dataframe(stat_p, use_container_width=True, hide_index=True)
+
+        st.divider()
         g1, g2 = st.columns(2)
         with g1:
-            st.subheader("Temperatura w czasie [°C]")
+            st.subheader("📈 Temperatura w czasie [°C]")
             pog_gap = pog_f.set_index("Data").groupby("Miasto")["Temp_C"].resample("1h").mean().reset_index()
             st.plotly_chart(px.line(pog_gap, x="Data", y="Temp_C", color="Miasto", markers=True), use_container_width=True)
         with g2:
-            st.subheader("Statystyki: Min / Średnia / Max")
-            stat_p = pog_f.groupby("Miasto")["Temp_C"].agg(["min", "mean", "max"]).round(1).reset_index()
-            stat_p.columns = ["Miasto", "Min [°C]", "Średnia [°C]", "Max [°C]"]
-            st.dataframe(stat_p, use_container_width=True, hide_index=True)
+            st.subheader("💨 Wpływ wiatru na smog PM2.5 (Korelacja)")
+            p_h = pog_f.set_index("Data").groupby("Miasto")["Wiatr_kmh"].resample("1h").mean().reset_index()
+            s_h = smog_f.set_index("Data").groupby("Miasto")["PM2_5"].resample("1h").mean().reset_index()
+            kor_df = p_h.merge(s_h, on=["Miasto", "Data"]).dropna()
+            if len(kor_df) > 2:
+                fig_kor = px.scatter(
+                    kor_df, x="Wiatr_kmh", y="PM2_5", color="Miasto",
+                    labels={"Wiatr_kmh": "Prędkość wiatru [km/h]", "PM2_5": "Smog PM2.5 [µg/m³]"}
+                )
+                st.plotly_chart(fig_kor, use_container_width=True)
+
         st.divider()
         if len(ost_s) > 0:
             st.subheader("🌫️ Jakość Powietrza – Pył zawieszony PM2.5 (µg/m³)")
@@ -168,7 +218,6 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
     if len(df_zdrowie_c) > 0:
         df_z = df_zdrowie_c.sort_values("Data").set_index("Data").resample("1h").mean(numeric_only=True).reset_index()
         df_z['Trend_CPU'] = df_z['Temp_CPU_C'].rolling(window=5, min_periods=1).mean()
-
         akt_cpu = df_z['Temp_CPU_C'].iloc[-1]
         pop_cpu = df_z['Temp_CPU_C'].iloc[-2] if len(df_z) > 1 else akt_cpu
         if akt_cpu < 55.0: st.success(f"✅ Status systemu: PRAWIDŁOWY ({akt_cpu:.1f}°C)")
