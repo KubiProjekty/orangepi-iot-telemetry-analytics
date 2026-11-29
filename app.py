@@ -143,7 +143,7 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
                 "Miasto": ["Minsk Mazowiecki", "Annopol", "Krakow"],
                 "lat": [52.1794, 50.8842, 50.0647],
                 "lon": [21.5725, 21.8617, 19.9450],
-                "pozycja": ["top center", "middle right", "bottom center"]
+                "pozycja": ["top center", "middle left", "bottom center"]
             })
             t_agg = pog_f.groupby("Miasto").agg(Sr_Temp=("Temp_C", "mean"), Sr_Wiatr=("Wiatr_kmh", "mean")).reset_index()
             s_agg = smog_f.groupby("Miasto").agg(Sr_PM25=("PM2_5", "mean")).reset_index()
@@ -180,7 +180,7 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
                 lataxis_range=[48.8, 55.1], lonaxis_range=[13.8, 24.5],
                 visible=False, bgcolor="rgba(0,0,0,0)"
             )
-            fig_pl.update_layout(margin=dict(l=0, r=0, t=5, b=5), height=390, showlegend=False)
+            fig_pl.update_layout(margin=dict(l=0, r=0, t=10, b=10), height=470, showlegend=False)
             st.plotly_chart(fig_pl, use_container_width=True)
 
         with mp2:
@@ -210,12 +210,12 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
                 textfont=dict(size=14, color="#991B1B"), marker=dict(color="#DC2626", size=16)
             ))
             fig_rng.update_layout(
-                height=250, margin=dict(l=0, r=10, t=20, b=10),
-                xaxis_title="Temperatura [°C]", yaxis=dict(tickfont=dict(size=14)), xaxis=dict(tickfont=dict(size=13)),
+                height=330, margin=dict(l=10, r=20, t=55, b=20),
+                xaxis_title="Temperatura [°C]", yaxis=dict(tickfont=dict(size=16)), xaxis=dict(tickfont=dict(size=14)),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
             )
             st.plotly_chart(fig_rng, use_container_width=True)
-            st.table(stat_p.set_index("Miasto"))
+            st.table(stat_p.set_index("Miasto").style.format("{:.1f} °C"))
 
         st.divider()
         g1, g2 = st.columns(2)
