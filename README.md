@@ -19,7 +19,7 @@ Kompleksowy projekt **End-to-End Data Engineering, Analytics Engineering & BI** 
    * **Automatyczny pipeline ETL (`.github/workflows/sync_bigquery.yml`):** Harmonogram GitHub Actions codziennie synchronizuje pliki CSV z warstwą surową `iot_raw` w **Google BigQuery** oraz uruchamia skrypt transformacji SQL.
    * **Model Gwiazdy (`hurtownia_bi/model_gwiazdy_bigquery.sql`):** Warstwa analityczna `iot_warehouse` podzielona na tabele wymiarów (`dim_czas`, `dim_miasta`) oraz faktów (`fact_loty`, `fact_pogoda_smog`) z agregacją godzinową eliminującą błąd złączeń *fan-out*.
 4. **Warstwa Business Intelligence & Prezentacji:**
-   * **Power BI Desktop (`dane/orangepi_iot_raport.pbix`):** Interaktywny raport połączony bezpośrednio z Google BigQuery z autorskimi miarami w języku **DAX** (`CALCULATE`, `DIVIDE`, udział lotów tranzytowych, średni pułap lotów wg pory dnia).
+   * **Power BI Desktop (`hurtownia_bi/orangepi_iot_raport.pbix`):** Interaktywny raport połączony bezpośrednio z Google BigQuery z autorskimi miarami w języku **DAX** (`CALCULATE`, `DIVIDE`, udział lotów tranzytowych, średni pułap lotów wg pory dnia).
    * **Streamlit Cloud (`app.py`):** 3-zakładkowa aplikacja webowa (*Radar Lotniczy*, *Pogoda & Smog*, *Telemetria Orange Pi*) ze średnią kroczącą, korelacją sprzętową i obsługą przerw w zasilaniu.
 
 ---
