@@ -26,8 +26,8 @@ def wczytaj_dane():
 
 df_loty, df_pogoda, df_smog, df_zdrowie = wczytaj_dane()
 
-# === WSPÓLNY FILTR CZASU NA PASKU BOCZNYM (DLA OBU ZAKŁADEK) ===
-st.sidebar.header("⏱️ Zakres czasu (obie zakładki)")
+# === WSPÓLNY FILTR CZASU NA PASKU BOCZNYM (DLA WSZYSTKICH ZAKŁADEK) ===
+st.sidebar.header("⏱️ Zakres czasu (wszystkie zakładki)")
 zakres = st.sidebar.selectbox(
     "Pokaż dane z okresu:",
     ["Wszystkie dane", "Ostatnie 3 godziny", "Ostatnie 12 godzin", "Ostatnie 24 godziny", "Ostatnie 3 dni"],
@@ -63,9 +63,9 @@ wybrane_miasta = st.sidebar.multiselect(
     default=sorted(df_pogoda['Miasto'].dropna().unique())
 )
 
-tab1, tab2 = st.tabs(["✈️ Radar Lotniczy & Orange Pi", "🌤️ Pogoda & Smog (3 Miasta)"])
+tab1, tab2, tab3 = st.tabs(["✈️ Radar Lotniczy", "🌤️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi"])
 
-# === ZAKŁADKA 1: LOTY I TELEMETRIA CPU ===
+# === ZAKŁADKA 1: CZYSTY RADAR LOTNICZY ===
 with tab1:
     loty_filtr = df_loty_czas[
         (df_loty_czas['Kraj_Pochodzenia'].isin(wybrane_kraje)) & 
@@ -74,26 +74,17 @@ with tab1:
 
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("✈️ Wybrane przeloty", len(loty_filtr))
-    col2.metric("📏 Średnia wysokość", f"{loty_filtr['Wysokosc_m'].mean():.0f} m" if len(loty_filtr) else "0 m")
-    col3.metric("⚡ Średnia prędkość", f"{loty_filtr['Predkosc_kmh'].mean():.0f} km/h" if len(loty_filtr) else "0 km/h")
-    col4.metric("🌡️ Ostatnia temp. CPU", f"{df_zdrowie_czas['Temp_CPU_C'].iloc[-1]:.1f} °C" if len(df_zdrowie_czas) else "Brak")
+    col2.metric("🛩️ Unikalne maszyny", loty_filtr['ICAO24'].nunique() if 'ICAO24' in loty_filtr.columns else 0)
+    col3.metric("📏 Średnia wysokość", f"{loty_filtr['Wysokosc_m'].mean():.0f} m" if len(loty_filtr) else "0 m")
+    col4.metric("⚡ Średnia prędkość", f"{loty_filtr['Predkosc_kmh'].mean():.0f} km/h" if len(loty_filtr) else "0 km/h")
 
     st.divider()
-    c1, c2 = st.columns(2)
-    with c1:
-        st.subheader("Profil wysokości i prędkości lotów")
-        fig1 = px.scatter(
-            loty_filtr, x="Predkosc_kmh", y="Wysokosc_m", color="Kraj_Pochodzenia",
-            hover_data=["Numer_Lotu", "Data"], labels={"Predkosc_kmh": "Prędkość [km/h]", "Wysokosc_m": "Wysokość [m]"}
-        )
-        st.plotly_chart(fig1, use_container_width=True)
-    with c2:
-        st.subheader("Temperatura procesora Orange Pi w czasie")
-        fig2 = px.line(
-            df_zdrowie_czas, x="Data", y="Temp_CPU_C", markers=True,
-            labels={"Data": "Czas pomiaru", "Temp_CPU_C": "Temp. CPU [°C]"}
-        )
-        st.plotly_chart(fig2, use_container_width=True)
+    st.subheader("Profil wysokości i prędkości lotów (Strefa 100 km od Annopola)")
+    fig1 = px.scatter(
+        loty_filtr, x="Predkosc_kmh", y="Wysokosc_m", color="Kraj_Pochodzenia",
+        hover_data=["Numer_Lotu", "Data"], labels={"Predkosc_kmh": "Prędkość [km/h]", "Wysokosc_m": "Wysokość [m]"}
+    )
+    st.plotly_chart(fig1, use_container_width=True)
 
     st.subheader("📋 Ostatnie zarejestrowane przeloty")
     st.dataframe(loty_filtr.sort_values("Data", ascending=False).head(15), use_container_width=True)
@@ -152,3 +143,42 @@ with tab2:
                 cols_h[idx].metric(label=row['Miasto'], value=f"{row['Wilgotnosc_proc']:.0f} %")
     else:
         st.warning("Brak danych dla wybranych filtrów czasu lub miast.")
+
+# === ZAKŁADKA 3: DEDYKOWANA TELEMETRIA ORANGE PI ===
+with tab3:
+    if len(df_zdrowie_czas) > 0:
+        z1, z2, z3, z4 = st.columns(4)
+        z1.metric("🌡️ Aktualna temp. CPU", f"{df_zdrowie_czas['Temp_CPU_C'].iloc[-1]:.1f} °C")
+        z2.metric("🔥 Maks. temp. CPU", f"{df_zdrowie_czas['Temp_CPU_C'].max():.1f} °C")
+        if 'RAM_Uzyty_MB' in df_zdrowie_czas.columns:
+            z3.metric("🧠 Aktualne zużycie RAM", f"{df_zdrowie_czas['RAM_Uzyty_MB'].iloc[-1]:.0f} MB")
+        else:
+            z3.metric("❄️ Min. temp. CPU", f"{df_zdrowie_czas['Temp_CPU_C'].min():.1f} °C")
+        z4.metric("📊 Liczba pomiarów", len(df_zdrowie_czas))
+
+        st.divider()
+        o1, o2 = st.columns(2)
+        with o1:
+            st.subheader("Temperatura procesora Orange Pi [°C]")
+            fig_cpu = px.line(
+                df_zdrowie_czas, x="Data", y="Temp_CPU_C", markers=True,
+                labels={"Data": "Czas pomiaru", "Temp_CPU_C": "Temp. CPU [°C]"}
+            )
+            st.plotly_chart(fig_cpu, use_container_width=True)
+        with o2:
+            if 'RAM_Uzyty_MB' in df_zdrowie_czas.columns:
+                st.subheader("Zużycie pamięci RAM [MB]")
+                fig_ram = px.line(
+                    df_zdrowie_czas, x="Data", y="RAM_Uzyty_MB", markers=True,
+                    labels={"Data": "Czas pomiaru", "RAM_Uzyty_MB": "RAM [MB]"}
+                )
+                st.plotly_chart(fig_ram, use_container_width=True)
+            else:
+                st.subheader("Rozkład temperatur CPU [°C]")
+                fig_hist = px.histogram(df_zdrowie_czas, x="Temp_CPU_C", nbins=15)
+                st.plotly_chart(fig_hist, use_container_width=True)
+
+        st.subheader("📋 Ostatnie pomiary telemetrii serwera")
+        st.dataframe(df_zdrowie_czas.sort_values("Data", ascending=False).head(15), use_container_width=True)
+    else:
+        st.warning("Brak pomiarów telemetrii dla wybranego zakresu czasu.")
