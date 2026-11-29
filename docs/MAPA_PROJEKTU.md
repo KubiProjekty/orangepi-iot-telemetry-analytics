@@ -187,10 +187,9 @@ CALCULATE(
     CONTAINSSTRING(dim_miasta[nazwa_miasta], "Minsk")
 )
 
+### Moduł 7: Multi-Node Edge IoT & Odbiornik Radiowy RTL-SDR (`orangepi-sdr`)
 
+Cel: Rozbudowa architektury o drugi niezależny serwer brzegowy Linux odbierający fizyczne sygnały radiowe z powietrza i łączący je z danymi z chmury.
 
-## Etap 7: Multi-Node Edge IoT & Odbiornik Radiowy RTL-SDR (Ukończono)
-- [x] Konfiguracja drugiego serwera brzegowego (`orangepi-sdr`) z odbiornikiem USB RTL-SDR (`RTL2838 / R828D`).
-- [x] Uruchomienie usługi systemowej `systemd` (`rtl433-nasluch.service`) zbierającej 24/7 ramki radiowe z pasma `433.92 MHz`.
-- [x] Zautomatyzowana obróbka i synchronizacja pliku `dane/historia_sdr_433.csv` na GitHub (`cron`).
-- [x] Rozbudowa aplikacji Streamlit do **5 zakładek** (dodanie modułu *Kursy Walut NBP* oraz *Eter Radiowy 433 MHz* z fuzją pomiarów fizycznych i API).
+* **Ciągły nasłuch radiowy 24/7 (`systemd` + `rtl_433`):** Usługa systemowa `rtl433-nasluch.service` przechwytująca na żywo transmisje w paśmie `433.92 MHz` (lokalne czujniki pogodowe `Nexus-TH` oraz piloty samochodowe `Ford-CarRemote` ze zmiennym kodem *rolling code*).
+* **Fuzja danych fizycznych i API (`app.py`):** Rozbudowa aplikacji Streamlit do **5 zakładek** (dodanie modułu *Kursy Walut NBP* oraz *Eter Radiowy 433 MHz* porównującego temperaturę i wilgotność z anteny z prognozą Open-Meteo).
