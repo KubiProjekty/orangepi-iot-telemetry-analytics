@@ -256,7 +256,17 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
             cols_s = st.columns(len(ost_s))
             for i, r in ost_s.iterrows(): cols_s[i].metric(r['Miasto'], f"{r['PM2_5']:.1f} µg/m³")
             smog_gap = smog_f.set_index("Data").groupby("Miasto")["PM2_5"].resample("1h").mean().reset_index()
-            st.plotly_chart(px.line(smog_gap, x="Data", y="PM2_5", color="Miasto", markers=True), use_container_width=True)
+            fig_smog = px.line(
+                smog_gap, x="Data", y="PM2_5", color="Miasto", markers=True,
+                labels={"Data": "Czas pomiaru", "PM2_5": "Stężenie PM2.5 [µg/m³]"}
+            )
+            fig_smog.add_hrect(y0=0, y1=15, fillcolor="#22C55E", opacity=0.08, line_width=0, annotation_text="Dobre (0–15)", annotation_position="top left")
+            fig_smog.add_hrect(y0=15, y1=35, fillcolor="#EAB308", opacity=0.08, line_width=0, annotation_text="Umiarkowane (15–35)", annotation_position="top left")
+            fig_smog.add_hrect(y0=35, y1=max(65, smog_gap["PM2_5"].max() + 5), fillcolor="#EF4444", opacity=0.08, line_width=0, annotation_text="Przekroczenie normy (>35)", annotation_position="top left")
+            fig_smog.add_hline(y=50, line_dash="dash", line_color="#DC2626", annotation_text="Próg alertu Telegram (50 µg/m³)")
+            fig_smog.update_traces(line=dict(width=3), marker=dict(size=7))
+            fig_smog.update_layout(height=400, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+            st.plotly_chart(fig_smog, use_container_width=True)
         st.divider()
         st.subheader("🔽 Aktualne Ciśnienie (hPa)")
         cols_p = st.columns(len(ost_p))
