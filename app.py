@@ -343,7 +343,7 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
         akt_cpu = df_z['Temp_CPU_C'].dropna().iloc[-1]
         pop_cpu = df_z['Temp_CPU_C'].dropna().iloc[-2] if len(df_z['Temp_CPU_C'].dropna()) > 1 else akt_cpu
         akt_ram = df_z['RAM_Uzyty_MB'].dropna().iloc[-1] if 'RAM_Uzyty_MB' in df_z.columns else 0
-        akt_usb = df_z['Pendrive_Wolne_GB'].dropna().iloc[-1] if 'Pendrive_Wolne_GB' in df_z.columns else 0
+        zajete_usb = max(0.0, round(15.0 - df_z['Pendrive_Wolne_GB'].dropna().iloc[-1], 2)) if 'Pendrive_Wolne_GB' in df_z.columns else 0
 
         if akt_cpu < 55.0:
             st.success(f"🟢 STATUS SERWERA: ONLINE | Praca stabilna ({akt_cpu:.1f}°C) | Ostatni odczyt: {df_z['Data'].iloc[-1].strftime('%d.%m.%Y %H:%M')}")
@@ -394,16 +394,16 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
         with g3:
             with st.container(border=True):
                 fig_g_usb = go.Figure(go.Indicator(
-                    mode="gauge+number", value=akt_usb,
+                    mode="gauge+number", value=zajete_usb,
                     number={'suffix': " GB", 'valueformat': '.2f', 'font': {'size': 36}},
-                    title={'text': "💽 Wolne miejsce USB (z 16 GB)", 'font': {'size': 18}},
+                    title={'text': "💽 Zajęte miejsce USB (z 15 GB)", 'font': {'size': 18}},
                     gauge={
-                        'axis': {'range': list((0, 16))},
+                        'axis': {'range': list((0, 15))},
                         'bar': {'color': "#7C3AED"},
                         'steps': [
-                            {'range': list((0, 2)), 'color': "#FEE2E2"},
-                            {'range': list((2, 5)), 'color': "#FEF3C7"},
-                            {'range': list((5, 16)), 'color': "#F3E8FF"}
+                            {'range': list((0, 10)), 'color': "#DCFCE7"},
+                            {'range': list((10, 13)), 'color': "#FEF3C7"},
+                            {'range': list((13, 15)), 'color': "#FEE2E2"}
                         ]
                     }
                 ))
@@ -464,11 +464,13 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
 
         with st.container(border=True):
             st.subheader("📋 Logi diagnostyczne serwera (ostatnie odczyty)")
-            tab_z = df_zdrowie_c.sort_values("Data", ascending=False).head(25)
+            tab_z = df_zdrowie_c.sort_values("Data", ascending=False).head(25).copy()
+            if 'Pendrive_Wolne_GB' in tab_z.columns:
+                tab_z['Pendrive_Zajete_GB'] = (15.0 - tab_z['Pendrive_Wolne_GB']).clip(lower=0)
             st.dataframe(tab_z, use_container_width=True, hide_index=True, column_config={
                 "Data": st.column_config.DatetimeColumn("Data i godzina", format="DD.MM.YYYY HH:mm"),
                 "Temp_CPU_C": st.column_config.ProgressColumn("Temp. CPU [°C]", format="%.1f °C", min_value=20, max_value=80),
                 "RAM_Uzyty_MB": st.column_config.ProgressColumn("RAM użyty [MB]", format="%.0f MB", min_value=0, max_value=1024),
                 "RAM_Wolny_MB": st.column_config.NumberColumn("RAM wolny [MB]", format="%.0f MB"),
-                "Pendrive_Wolne_GB": st.column_config.ProgressColumn("Wolne USB [GB]", format="%.2f GB", min_value=0, max_value=16)
+                "Pendrive_Zajete_GB": st.column_config.ProgressColumn("Zajęte USB [GB]", format="%.2f GB", min_value=0, max_value=15), "Pendrive_Wolne_GB": st.column_config.NumberColumn("Wolne USB [GB]", format="%.2f GB")
             })
