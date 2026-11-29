@@ -1,0 +1,62 @@
+name: Sync GitHub CSV to Google BigQuery Star Schema
+
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+jobs:
+  etl-bigquery:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalacja bibliotek BigQuery
+        run: pip install pandas google-cloud-bigquery pyarrow
+
+      - name: Ladowanie danych i przebudowa Modelu Gwiazdy
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+        run: |
+          python3 - << 'PYEOF'
+          import os, json
+          import pandas as pd
+          from google.cloud import bigquery
+          from google.oauth2 import service_account
+
+          creds_dict = json.loads(os.environ["GCP_SA_KEY"])
+          creds = service_account.Credentials.from_service_account_info(creds_dict)
+          project_id = creds_dict["project_id"]
+          client = bigquery.Client(credentials=creds, project=project_id)
+
+          tabele = {
+              "iot_raw.loty": "dane/historia_lotow.csv",
+              "iot_raw.pogoda": "dane/historia_pogody.csv",
+              "iot_raw.smog": "dane/historia_smogu.csv",
+              "iot_raw.zdrowie": "dane/historia_zdrowia.csv"
+          }
+
+          for tabela_bq, sciezka in tabele.items():
+              df = pd.read_csv(sciezka)
+              df['Data'] = pd.to_datetime(df['Data'])
+              if 'Miasto' in df.columns:
+                  df['Miasto'] = df['Miasto'].astype(str).str.replace('_', ' ')
+              if 'Predkosc_kmh' in df.columns:
+                  df = df[df['Predkosc_kmh'] <= 1200].copy()
+
+              job_config = bigquery.LoadJobConfig(write_disposition="WRITE_TRUNCATE")
+              client.load_table_from_dataframe(df, f"{project_id}.{tabela_bq}", job_config=job_config).result()
+              print(f"Zaladowano {len(df)} wierszy do {tabela_bq}")
+
+          with open("hurtownia_bi/model_gwiazdy_bigquery.sql", "r", encoding="utf-8") as f:
+              sql_model = f.read()
+
+          client.query(sql_model).result()
+          print("Model Gwiazdy (iot_warehouse) przebudowany pomyslnie!")
+          PYEOF
