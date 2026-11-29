@@ -340,42 +340,138 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
     if len(df_zdrowie_c) > 0:
         df_z = df_zdrowie_c.sort_values("Data").set_index("Data").resample("1h").mean(numeric_only=True).reset_index()
         df_z['Trend_CPU'] = df_z['Temp_CPU_C'].rolling(window=5, min_periods=1).mean()
-        akt_cpu = df_z['Temp_CPU_C'].iloc[-1]
-        pop_cpu = df_z['Temp_CPU_C'].iloc[-2] if len(df_z) > 1 else akt_cpu
-        if akt_cpu < 55.0: st.success(f"✅ Status systemu: PRAWIDŁOWY ({akt_cpu:.1f}°C)")
-        else: st.warning(f"⚠️ Status systemu: PODWYŻSZONA TEMP. ({akt_cpu:.1f}°C)")
-        z1, z2, z3, z4 = st.columns(4)
-        z1.metric("🌡️ Aktualna temp. CPU", f"{akt_cpu:.1f} °C", delta=f"{akt_cpu - pop_cpu:+.1f} °C", delta_color="inverse")
-        z2.metric("📉 Zakres CPU (Min / Max)", f"{df_z['Temp_CPU_C'].min():.1f}° / {df_z['Temp_CPU_C'].max():.1f}°C")
-        if 'RAM_Uzyty_MB' in df_z.columns:
-            akt_ram = df_z['RAM_Uzyty_MB'].iloc[-1]
-            pop_ram = df_z['RAM_Uzyty_MB'].iloc[-2] if len(df_z) > 1 else akt_ram
-            z3.metric("💾 Zużycie RAM (z 1024 MB)", f"{akt_ram:.0f} MB ({akt_ram/10.24:.0f}%)", delta=f"{akt_ram - pop_ram:+.0f} MB", delta_color="inverse")
-        z4.metric("🕒 Ostatni odczyt", df_z['Data'].iloc[-1].strftime("%H:%M (%d.%m)"))
-        st.divider()
+        akt_cpu = df_z['Temp_CPU_C'].dropna().iloc[-1]
+        pop_cpu = df_z['Temp_CPU_C'].dropna().iloc[-2] if len(df_z['Temp_CPU_C'].dropna()) > 1 else akt_cpu
+        akt_ram = df_z['RAM_Uzyty_MB'].dropna().iloc[-1] if 'RAM_Uzyty_MB' in df_z.columns else 0
+        akt_usb = df_z['Pendrive_Wolne_GB'].dropna().iloc[-1] if 'Pendrive_Wolne_GB' in df_z.columns else 0
+
+        if akt_cpu < 55.0:
+            st.success(f"🟢 STATUS SERWERA: ONLINE | Praca stabilna ({akt_cpu:.1f}°C) | Ostatni odczyt: {df_z['Data'].iloc[-1].strftime('%d.%m.%Y %H:%M')}")
+        else:
+            st.warning(f"🟠 STATUS SERWERA: PODWYŻSZONA TEMPERATURA ({akt_cpu:.1f}°C)")
+
+        g1, g2, g3 = st.columns(3)
+        with g1:
+            with st.container(border=True):
+                fig_g_cpu = go.Figure(go.Indicator(
+                    mode="gauge+number+delta",
+                    value=akt_cpu,
+                    delta={'reference': pop_cpu, 'valueformat': '.1f', 'increasing': {'color': '#DC2626'}, 'decreasing': {'color': '#16A34A'}},
+                    number={'suffix': " °C", 'font': {'size': 36}},
+                    title={'text': "🌡️ Temperatura CPU", 'font': {'size': 18}},
+                    gauge={
+                        'axis': {'range': [20, 85]},
+                        'bar': {'color': "#2563EB"},
+                        'steps': [
+                            {'range':, 'color': "#DCFCE7"},
+                            {'range':, 'color': "#FEF3C7"},
+                            {'range':, 'color': "#FEE2E2"}
+                        ],
+                        'threshold': {'line': {'color': "#DC2626", 'width': 3}, 'thickness': 0.8, 'value': 65}
+                    }
+                ))
+                fig_g_cpu.update_layout(height=240, margin=dict(l=20, r=20, t=45, b=10))
+                st.plotly_chart(fig_g_cpu, use_container_width=True)
+
+        with g2:
+            with st.container(border=True):
+                fig_g_ram = go.Figure(go.Indicator(
+                    mode="gauge+number",
+                    value=akt_ram,
+                    number={'suffix': " MB", 'font': {'size': 36}},
+                    title={'text': "💾 Pamięć RAM (z 1024 MB)", 'font': {'size': 18}},
+                    gauge={
+                        'axis': {'range': [0, 1024]},
+                        'bar': {'color': "#059669"},
+                        'steps': [
+                            {'range':, 'color': "#DCFCE7"},
+                            {'range':, 'color': "#FEF3C7"},
+                            {'range':, 'color': "#FEE2E2"}
+                        ]
+                    }
+                ))
+                fig_g_ram.update_layout(height=240, margin=dict(l=20, r=20, t=45, b=10))
+                st.plotly_chart(fig_g_ram, use_container_width=True)
+
+        with g3:
+            with st.container(border=True):
+                fig_g_usb = go.Figure(go.Indicator(
+                    mode="gauge+number",
+                    value=akt_usb,
+                    number={'suffix': " GB", 'valueformat': '.2f', 'font': {'size': 36}},
+                    title={'text': "💽 Wolne miejsce USB (z 16 GB)", 'font': {'size': 18}},
+                    gauge={
+                        'axis': {'range': [0, 16]},
+                        'bar': {'color': "#7C3AED"},
+                        'steps': [
+                            {'range':, 'color': "#FEE2E2"},
+                            {'range':, 'color': "#FEF3C7"},
+                            {'range':, 'color': "#F3E8FF"}
+                        ]
+                    }
+                ))
+                fig_g_usb.update_layout(height=240, margin=dict(l=20, r=20, t=45, b=10))
+                st.plotly_chart(fig_g_usb, use_container_width=True)
+
         o1, o2 = st.columns(2)
         with o1:
-            st.subheader("Temperatura CPU + Średnia krocząca (5 pomiarów)")
-            fig_cpu = go.Figure()
-            fig_cpu.add_trace(go.Scatter(x=df_z['Data'], y=df_z['Temp_CPU_C'], mode='lines+markers', name='Odczyt [°C]', connectgaps=False))
-            fig_cpu.add_trace(go.Scatter(x=df_z['Data'], y=df_z['Trend_CPU'], mode='lines', name='Trend (średnia krocząca)', connectgaps=False, line=dict(width=3)))
-            st.plotly_chart(fig_cpu, use_container_width=True)
+            with st.container(border=True):
+                st.subheader("📈 Telemetria CPU + Trend (Średnia krocząca)")
+                fig_cpu = go.Figure()
+                fig_cpu.add_trace(go.Scatter(x=df_z['Data'], y=df_z['Temp_CPU_C'], mode='lines+markers', name='Odczyt [°C]', connectgaps=False, line=dict(color='#2563EB', width=2)))
+                fig_cpu.add_trace(go.Scatter(x=df_z['Data'], y=df_z['Trend_CPU'], mode='lines', name='Trend (5h)', connectgaps=False, line=dict(color='#F59E0B', width=3)))
+                fig_cpu.add_hline(y=65, line_dash="dash", line_color="#DC2626", annotation_text="Próg alarmowy (65°C)")
+                fig_cpu.update_layout(height=360, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+                st.plotly_chart(fig_cpu, use_container_width=True)
+
         with o2:
-            if 'RAM_Uzyty_MB' in df_z.columns and len(df_z) > 2:
-                r_corr = df_z['RAM_Uzyty_MB'].corr(df_z['Temp_CPU_C'])
-                st.subheader(f"Korelacja: RAM vs Temp. CPU (r = {r_corr:.2f})")
-                st.plotly_chart(px.scatter(df_z, x="RAM_Uzyty_MB", y="Temp_CPU_C", hover_data=["Data"]), use_container_width=True)
+            with st.container(border=True):
+                st.subheader("💾 Zużycie pamięci RAM w czasie [MB]")
+                fig_ram = go.Figure()
+                fig_ram.add_trace(go.Scatter(
+                    x=df_z['Data'], y=df_z['RAM_Uzyty_MB'], mode='lines+markers',
+                    name='Użyty RAM [MB]', fill='tozeroy', connectgaps=False,
+                    line=dict(color='#059669', width=2.5), fillcolor='rgba(5, 150, 105, 0.15)'
+                ))
+                fig_ram.update_layout(height=360, yaxis_title="Pamięć RAM [MB]")
+                st.plotly_chart(fig_ram, use_container_width=True)
+
         o3, o4 = st.columns(2)
         with o3:
-            if 'RAM_Uzyty_MB' in df_z.columns:
-                st.subheader("Stabilność pamięci RAM w czasie [MB]")
-                st.plotly_chart(px.area(df_z, x="Data", y="RAM_Uzyty_MB", markers=True), use_container_width=True)
+            with st.container(border=True):
+                st.subheader("🕒 Dobowy cykl obciążenia termicznego (24h)")
+                df_z['Godzina'] = df_z['Data'].dt.hour
+                prof = df_z.groupby('Godzina')['Temp_CPU_C'].mean().round(1).reset_index()
+                fig_g = px.bar(
+                    prof, x="Godzina", y="Temp_CPU_C", color="Temp_CPU_C",
+                    color_continuous_scale="RdYlBu_r", text_auto=True,
+                    labels={"Godzina": "Godzina doby", "Temp_CPU_C": "Śr. Temp [°C]"}
+                )
+                fig_g.update_yaxes(range=[max(0, prof['Temp_CPU_C'].min() - 4), prof['Temp_CPU_C'].max() + 2])
+                fig_g.update_layout(height=350, coloraxis_showscale=False)
+                st.plotly_chart(fig_g, use_container_width=True)
+
         with o4:
-            st.subheader("Dobowy profil temperatury CPU (wg godziny)")
-            df_z['Godzina'] = df_z['Data'].dt.hour
-            prof = df_z.groupby('Godzina')['Temp_CPU_C'].mean().reset_index()
-            fig_g = px.bar(prof, x="Godzina", y="Temp_CPU_C")
-            fig_g.update_yaxes(range=[max(0, prof['Temp_CPU_C'].min() - 5), prof['Temp_CPU_C'].max() + 2])
-            st.plotly_chart(fig_g, use_container_width=True)
-        st.subheader("📋 Ostatnie pomiary serwera")
-        st.dataframe(df_z.drop(columns=['Trend_CPU', 'Godzina'], errors='ignore').sort_values("Data", ascending=False).head(15), use_container_width=True)
+            with st.container(border=True):
+                st.subheader("🔬 Korelacja: Obciążenie RAM vs Temp. CPU")
+                if 'RAM_Uzyty_MB' in df_z.columns and len(df_z.dropna()) > 2:
+                    r_corr = df_z['RAM_Uzyty_MB'].corr(df_z['Temp_CPU_C'])
+                    fig_sc_cpu = px.scatter(
+                        df_z.dropna(subset=['Temp_CPU_C', 'RAM_Uzyty_MB']),
+                        x="RAM_Uzyty_MB", y="Temp_CPU_C", hover_data=["Data"],
+                        labels={"RAM_Uzyty_MB": "Użyty RAM [MB]", "Temp_CPU_C": "Temperatura CPU [°C]"}
+                    )
+                    fig_sc_cpu.update_traces(marker=dict(size=9, color="#7C3AED", opacity=0.75))
+                    fig_sc_cpu.update_layout(height=350, title=dict(text=f"Współczynnik korelacji Pearsona: r = {r_corr:.2f}", font=dict(size=13, color="#64748B")))
+                    st.plotly_chart(fig_sc_cpu, use_container_width=True)
+
+        with st.container(border=True):
+            st.subheader("📋 Logi diagnostyczne serwera (ostatnie odczyty)")
+            tab_z = df_zdrowie_c.sort_values("Data", ascending=False).head(25)
+            st.dataframe(tab_z, use_container_width=True, hide_index=True, column_config={
+                "Data": st.column_config.DatetimeColumn("Data i godzina", format="DD.MM.YYYY HH:mm"),
+                "Temp_CPU_C": st.column_config.ProgressColumn("Temp. CPU [°C]", format="%.1f °C", min_value=20, max_value=80),
+                "RAM_Uzyty_MB": st.column_config.ProgressColumn("RAM użyty [MB]", format="%.0f MB", min_value=0, max_value=1024),
+                "RAM_Wolny_MB": st.column_config.NumberColumn("RAM wolny [MB]", format="%.0f MB"),
+                "Pendrive_Wolne_GB": st.column_config.ProgressColumn("Wolne USB [GB]", format="%.2f GB", min_value=0, max_value=16)
+            })
