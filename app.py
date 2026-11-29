@@ -515,23 +515,47 @@ elif zakladka == "💱 Kursy Walut NBP":
                 fig_usd.update_layout(height=350)
                 st.plotly_chart(fig_usd, use_container_width=True)
 
-        c_calc, c_tab = st.columns([1, 1.4])
+        c_calc, c_tab = st.columns([1.05, 1.35])
         with c_calc:
             with st.container(border=True):
-                st.subheader("🧮 Szybki kalkulator walutowy NBP")
+                st.subheader("🧮 Kalkulator walutowy NBP")
                 kwota_pln = st.number_input("Podaj kwotę w PLN:", min_value=1.0, value=1000.0, step=100.0)
-                st.success(f"**{kwota_pln:,.2f} PLN** = **{kwota_pln / ost_eur:,.2f} EUR**")
-                st.info(f"**{kwota_pln:,.2f} PLN** = **{kwota_pln / ost_usd:,.2f} USD**")
+                
+                st.markdown(f"**1. Po najnowszym kursie NBP ({ost_data}):**")
+                st.success(f"**{kwota_pln:,.2f} PLN** = **{kwota_pln / ost_eur:,.2f} EUR**  |  **{kwota_pln / ost_usd:,.2f} USD**")
+                
+                st.divider()
+                st.markdown("**2. Porównaj z kursem z wybranego dnia:**")
+                df_w_sort = df_w.sort_values("Data", ascending=False).reset_index(drop=True)
+                df_w_sort["Data_Str"] = df_w_sort["Data"].dt.strftime("%d.%m.%Y")
+                wybrana_data = st.selectbox("Wybierz datę tabeli NBP:", df_w_sort["Data_Str"].tolist(), index=len(df_w_sort)-1)
+                wiersz_d = df_w_sort[df_w_sort["Data_Str"] == wybrana_data].iloc[0]
+                eur_d, usd_d = wiersz_d["EUR"], wiersz_d["USD"]
+                
+                roznica_eur = (kwota_pln / ost_eur) - (kwota_pln / eur_d)
+                roznica_usd = (kwota_pln / ost_usd) - (kwota_pln / usd_d)
+                st.info(
+                    f"Kurs z **{wybrana_data}** (EUR: `{eur_d:.4f}`, USD: `{usd_d:.4f}`):\n\n"
+                    f"**{kwota_pln:,.2f} PLN** = **{kwota_pln / eur_d:,.2f} EUR** *(różnica vs dziś: {roznica_eur:+.2f} EUR)*\n\n"
+                    f"**{kwota_pln:,.2f} PLN** = **{kwota_pln / usd_d:,.2f} USD** *(różnica vs dziś: {roznica_usd:+.2f} USD)*"
+                )
+
         with c_tab:
             with st.container(border=True):
-                st.subheader("📋 Tabela kursów średnich NBP")
+                st.subheader("📋 Tabela kursów średnich NBP (ze zmianą dzienną)")
+                tab_nbp = df_w.sort_values("Data").copy()
+                tab_nbp["Zmiana_EUR"] = tab_nbp["EUR"].diff().fillna(0)
+                tab_nbp["Zmiana_USD"] = tab_nbp["USD"].diff().fillna(0)
+                tab_nbp = tab_nbp.sort_values("Data", ascending=False)
                 st.dataframe(
-                    df_w.sort_values("Data", ascending=False),
+                    tab_nbp[["Data", "EUR", "Zmiana_EUR", "USD", "Zmiana_USD"]],
                     use_container_width=True, hide_index=True,
                     column_config={
                         "Data": st.column_config.DatetimeColumn("Data tabeli NBP", format="DD.MM.YYYY"),
                         "EUR": st.column_config.NumberColumn("EUR [PLN]", format="%.4f zł"),
-                        "USD": st.column_config.NumberColumn("USD [PLN]", format="%.4f zł")
+                        "Zmiana_EUR": st.column_config.NumberColumn("Zmiana EUR", format="%+.4f zł"),
+                        "USD": st.column_config.NumberColumn("USD [PLN]", format="%.4f zł"),
+                        "Zmiana_USD": st.column_config.NumberColumn("Zmiana USD", format="%+.4f zł")
                     }
                 )
                 st.download_button("📥 Pobierz historię kursów NBP (CSV)", data=df_w.to_csv(index=False).encode("utf-8"), file_name="kursy_nbp.csv", mime="text/csv")
