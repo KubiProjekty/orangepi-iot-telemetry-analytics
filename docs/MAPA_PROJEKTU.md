@@ -187,6 +187,10 @@ CALCULATE(
     CONTAINSSTRING(dim_miasta[nazwa_miasta], "Minsk")
 )
 
+</details>
+
+---
+
 ### Moduł 7: Multi-Node Edge IoT & Odbiornik Radiowy RTL-SDR (`orangepi-sdr`)
 
 Cel: Rozbudowa architektury o drugi niezależny serwer brzegowy Linux odbierający fizyczne sygnały radiowe z powietrza i łączący je z danymi z chmury.
