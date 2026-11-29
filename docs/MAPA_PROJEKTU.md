@@ -166,30 +166,11 @@ FROM `orangepi-iot-warehouse.iot_raw.loty`;
 * **Aplikacja Webowa na żywo ([`app.py`](../app.py)):** Publiczny dashboard w **Streamlit Cloud** ([orangepi-iot-radar.streamlit.app](https://streamlit.app)) z obsługą przerw w zasilaniu (`connectgaps=False`) oraz średnią kroczącą.
 
 <details>
-<summary><b>▶ Pokaż kod: Miary analityczne DAX (Power BI) oraz wykres ze średnią kroczącą (Streamlit)</b></summary>
+<summary><b>▶ Pokaż kod: Miary analityczne DAX (Power BI) oraz wykres ze średnią kroczącą (Streamlit)</summary>
 
-**1. Miary w języku DAX ([`hurtownia_bi/orangepi_iot_raport.pbix`](../hurtownia_bi/orangepi_iot_raport.pbix)):**
 ```dax
-Liczba Przelotów = COUNTROWS(fact_loty)
-
-% Lotów Tranzytowych = 
-DIVIDE(
-
-
-    CALCULATE(COUNTROWS(fact_loty), fact_loty[profil_lotu] = "Tranzyt (>= 9 km)"),
-    COUNTROWS(fact_loty),
-    0
-)
-
-Średni Smog PM2.5 Mińsk = 
-CALCULATE(
-    AVERAGE(fact_pogoda_smog[avg_pm2_5]),
-    CONTAINSSTRING(dim_miasta[nazwa_miasta], "Minsk")
-)
-
-</details>
-
----
+Liczba_Lotow = COUNTROWS(fact_loty)
+```
 
 </details>
 
