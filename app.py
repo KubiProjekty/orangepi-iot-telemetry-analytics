@@ -28,7 +28,30 @@ def wczytaj_dane():
 
 df_loty, df_pogoda, df_smog, df_zdrowie = wczytaj_dane()
 
-st.markdown("<style>div[role='radiogroup'] { justify-content: center; gap: 25px; }</style>", unsafe_allow_html=True)
+st.markdown("""
+<style>
+div[role='radiogroup'] {
+    justify-content: center;
+    gap: 18px;
+    margin-top: 8px;
+}
+div[role='radiogroup'] label {
+    background-color: #F8FAFC;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 10px 22px !important;
+    transition: all 0.2s ease;
+}
+div[role='radiogroup'] label:hover {
+    border-color: #2563EB;
+    background-color: #EFF6FF;
+}
+div[role='radiogroup'] label p {
+    font-size: 18px !important;
+    font-weight: 600 !important;
+}
+</style>
+""", unsafe_allow_html=True)
 zakladka = st.radio(
     "Wybierz moduł:",
     ["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi"],
