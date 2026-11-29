@@ -5,8 +5,12 @@ import plotly.express as px
 import plotly.graph_objects as go
 
 st.set_page_config(page_title="Orange Pi IoT & Radar Dashboard", page_icon="🛰️", layout="wide")
-st.title("🛰️ Orange Pi IoT Telemetry & Air Traffic Dashboard")
-st.markdown("Interaktywny podgląd danych zbieranych przez **Orange Pi PC Plus** (Mińsk Mazowiecki / Annopol / Kraków).")
+st.markdown("""
+<div style="text-align: center; padding: 10px 0 5px 0;">
+    <h1 style="margin-bottom: 5px;">🛰️ Orange Pi IoT Telemetry & Air Traffic Dashboard</h1>
+    <p style="font-size: 16px; color: #475569;">Interaktywny podgląd danych zbieranych przez <b>Orange Pi PC Plus</b> (Mińsk Mazowiecki / Annopol / Kraków).</p>
+</div>
+""", unsafe_allow_html=True)
 
 base_url = "https://raw" + chr(46) + "githubusercontent" + chr(46) + "com/KubiProjekty/orangepi-iot-telemetry-analytics/main/dane/"
 
@@ -24,6 +28,7 @@ def wczytaj_dane():
 
 df_loty, df_pogoda, df_smog, df_zdrowie = wczytaj_dane()
 
+st.markdown("<style>div[role='radiogroup'] { justify-content: center; gap: 25px; }</style>", unsafe_allow_html=True)
 zakladka = st.radio(
     "Wybierz moduł:",
     ["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi"],
@@ -273,7 +278,9 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
         for i, (_, r) in enumerate(ost_p.iterrows()):
             with karty[i]:
                 with st.container(border=True):
-                    st.markdown(f"### 📍 {r['Miasto']}")
+                    kolory_miast = {"Annopol": "#2563EB", "Krakow": "#059669", "Minsk Mazowiecki": "#DC2626"}
+                    kolor_tyt = kolory_miast.get(r['Miasto'], "#111111")
+                    st.markdown(f"<h3 style='color: {kolor_tyt}; margin-top: 0;'>📍 {r['Miasto']}</h3>", unsafe_allow_html=True)
                     st.metric("🔽 Ciśnienie", f"{r['Cisnienie_hPa']:.0f} hPa", delta=f"{r['Cisnienie_hPa'] - 1013:+.0f} hPa vs norma")
                     st.metric("💨 Prędkość wiatru", f"{r['Wiatr_kmh']:.1f} km/h")
                     if 'Wilgotnosc_proc' in ost_p.columns and pd.notna(r['Wilgotnosc_proc']):
