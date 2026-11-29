@@ -2,6 +2,8 @@
 
 Kompleksowy projekt **End-to-End Data Engineering, Analytics Engineering & BI** oparty na mikrokomputerze **Orange Pi PC Plus** (Armbian / Linux), zbierającym, walidującym i przetwarzającym w czasie rzeczywistym dane środowiskowe, lotnicze, finansowe oraz telemetryczne.
 
+🗺️ **Szczegółowa Mapa Drogowa Projektu (z fragmentami kodu):** [docs/MAPA_PROJEKTU.md](docs/MAPA_PROJEKTU.md)
+
 🔗 **Live Dashboard (Streamlit Cloud):** [orangepi-iot-radar.streamlit.app](https://streamlit.app)
 
 ---
@@ -9,10 +11,10 @@ Kompleksowy projekt **End-to-End Data Engineering, Analytics Engineering & BI** 
 ## 🏗️ Architektura Systemu i Pełny Pipeline (ELT + CI/CD)
 
 1. **Warstwa Edge & Ingestion (Orange Pi PC Plus + Python + `cron`):**
-   * `radar_lotniczy.py` *(co 8 min)* — odpytuje **OpenSky Network API** (strefa 100 km wokół Annopola).
+   * `samoloty.py` *(co 8 min)* — odpytuje **OpenSky Network API** (strefa 100 km wokół Annopola).
    * `pogoda.py` *(co 10 min)* — pobiera pogodę i jakość powietrza (**PM2.5 / PM10**) z **Open-Meteo API** dla 3 lokalizacji: **Mińsk Mazowiecki**, **Annopol** oraz **Kraków**.
    * `zdrowie_serwera.py` *(co 1 godz.)* — monitoruje temperaturę rdzenia CPU (`thermal_zone0`) oraz zużycie RAM.
-   * `waluty_nbp.py` *(raz dziennie)* — pobiera oficjalne kursy walut z **API NBP**.
+   * `kursy_walut.py` *(raz dziennie)* — pobiera oficjalne kursy walut z **API NBP**.
 2. **Warstwa Data Quality & Alerting (`skrypty/alerty_telegram.py`):**
    * Automatyczny skrypt monitorujący co 15 minut progi alarmowe (**CPU > 65°C**, **Smog PM2.5 > 50 µg/m³**, **Mróz < -5°C**) i wysyłający powiadomienia push na telefon przez **Telegram Bot API** (klucze izolowane lokalnie poza repozytorium).
 3. **Warstwa CI/CD & Cloud Data Warehouse (GitHub Actions -> Google BigQuery):**
@@ -37,7 +39,7 @@ Kompleksowy projekt **End-to-End Data Engineering, Analytics Engineering & BI** 
 
 * `.github/workflows/` — automatyczny pipeline CI/CD ładujący dane do **Google BigQuery** (`sync_bigquery.yml`).
 * `hurtownia_bi/` — skrypt SQL budujący **Model Gwiazdy** w **Google BigQuery** (`model_gwiazdy_bigquery.sql`).
-* `skrypty/` — skrypty zbierające dane i wysyłające alerty na Telegrama (`radar_lotniczy.py`, `pogoda.py`, `zdrowie_serwera.py`, `waluty_nbp.py`, `alerty_telegram.py`).
+* `skrypty/` — skrypty zbierające dane i wysyłające alerty na Telegrama (`samoloty.py`, `pogoda.py`, `zdrowie_serwera.py`, `kursy_walut.py`, `alerty_telegram.py`).
 * `dane/` — automatycznie aktualizowane zbiory CSV oraz plik raportu **Power BI** (`orangepi_iot_raport.pbix`).
 * `analiza/` — notatniki badawcze z analizą eksploracyjną, zaawansowanym SQL (`CTE`, `RANK`, `LAG`) oraz modelem ML.
 * `app.py` — kod aplikacji webowej w **Streamlit**.

@@ -11,10 +11,10 @@ Projekt został zrealizowany jako kompletny rurociąg danych (*End-to-End Data P
 
 * **Konfiguracja sprzętu (Orange Pi PC Plus):** Instalacja systemu Linux (Armbian), podłączenie zewnętrznej pamięci USB (`/mnt/python_skrypty`) oraz skonfigurowanie dysku sieciowego **Samba**, żeby wygodnie przeglądać pliki z poziomu komputera z Windows.
 * **Skrypty pobierające dane (Python + API):**
-  * [`skrypty/radar_lotniczy.py`](../skrypty/radar_lotniczy.py) *(co 8 min)* — łączy się z **OpenSky Network API** i zapisuje samoloty w promieniu 100 km od Annopola.
+  * [`skrypty/samoloty.py`](../skrypty/samoloty.py) *(co 8 min)* — łączy się z **OpenSky Network API** i zapisuje samoloty w promieniu 100 km od Annopola.
   * [`skrypty/pogoda.py`](../skrypty/pogoda.py) *(co 10 min)* — pobiera temperaturę, ciśnienie, wiatr oraz poziom smogu (**PM2.5** i **PM10**) z **Open-Meteo API** dla 3 miast: **Mińska Mazowieckiego**, **Annopola** i **Krakowa**.
   * [`skrypty/zdrowie_serwera.py`](../skrypty/zdrowie_serwera.py) *(co 1 godz.)* — odczytuje z czujników systemowych temperaturę procesora CPU oraz zużycie pamięci RAM.
-  * [`skrypty/waluty_nbp.py`](../skrypty/waluty_nbp.py) *(raz dziennie)* — pobiera oficjalne średnie kursy walut z **API NBP**.
+  * [`skrypty/kursy_walut.py`](../skrypty/kursy_walut.py) *(raz dziennie)* — pobiera oficjalne średnie kursy walut z **API NBP**.
 * **Automatyzacja (`cron`):** Ustawienie harmonogramu zadań w Linuxie, dzięki czemu wszystkie skrypty odpalają się same w tle, a po zaniku prądu usługi wstają automatycznie (`@reboot`).
 
 <details>
@@ -23,7 +23,7 @@ Projekt został zrealizowany jako kompletny rurociąg danych (*End-to-End Data P
 **Harmonogram `crontab` na Orange Pi:**
 ```bash
 @reboot sleep 15 && mount /dev/sda1 /mnt/python_skrypty && systemctl restart smbd
-*/8 * * * * python3 /mnt/python_skrypty/radar_lotniczy.py
+*/8 * * * * python3 /mnt/python_skrypty/samoloty.py
 */10 * * * * python3 /mnt/python_skrypty/pogoda.py
 0 * * * * python3 /mnt/python_skrypty/zdrowie_serwera.py
 */15 * * * * python3 /home/kubi/orangepi-iot-telemetry-analytics/skrypty/alerty_telegram.py
@@ -66,7 +66,7 @@ git push origin main
 * **Czyszczenie danych (*Data Cleaning* w Pandas):** Wykrycie w surowych danych lotniczych błędnych odczytów transponderów ADS-B (prędkości powyżej `8000 km/h`) i wdrożenie twardego filtra odcinającego wartości powyżej `1200 km/h`.
 * **Zaawansowany SQL (SQLite w Google Colab):** Łączenie tabel (`JOIN`), eliminacja błędu mnożenia wierszy (*fan-out*) poprzez agregację godzinową (`GROUP BY`) oraz użycie wyrażeń tablicowych (**CTE** `WITH`) i funkcji okna (**Window Functions**: `RANK()`, `LAG()`).
 * **Machine Learning (`Random Forest`):** Wytrenowanie modelu klasyfikacyjnego przewidującego typ lotu (*Tranzytowy* vs *Wznoszenie/Zniżanie*) — skuteczność **90.5% (Accuracy)**.
-* 📂 **Pełne notatniki z analizą:** folder [`analiza/`](../analiza/)
+* 📂 **Pełne notatniki z analizą:** [`01_eksploracja_i_czyszczenie.ipynb`](../analiza/01_eksploracja_i_czyszczenie.ipynb) | [`02_zaawansowany_sql.ipynb`](../analiza/02_zaawansowany_sql.ipynb) | [`03_machine_learning_predykcja.ipynb`](../analiza/03_machine_learning_predykcja.ipynb)
 
 <details>
 <summary><b>▶ Pokaż kod: Data Cleaning (Pandas), Zaawansowany SQL oraz Random Forest (Scikit-Learn)</b></summary>
