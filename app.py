@@ -20,13 +20,14 @@ def wczytaj_dane():
     pogoda = pd.read_csv(base_url + "historia_pogody.csv")
     smog = pd.read_csv(base_url + "historia_smogu.csv")
     zdrowie = pd.read_csv(base_url + "historia_zdrowia.csv")
-    for df in [loty, pogoda, smog, zdrowie]:
+    waluty = pd.read_csv(base_url + "historia_walut.csv")
+    for df in [loty, pogoda, smog, zdrowie, waluty]:
         df['Data'] = pd.to_datetime(df['Data'])
         if 'Miasto' in df.columns:
             df['Miasto'] = df['Miasto'].astype(str).str.replace('_', ' ')
-    return loty[loty['Predkosc_kmh'] <= 1200].copy(), pogoda, smog, zdrowie
+    return loty[loty['Predkosc_kmh'] <= 1200].copy(), pogoda, smog, zdrowie, waluty
 
-df_loty, df_pogoda, df_smog, df_zdrowie = wczytaj_dane()
+df_loty, df_pogoda, df_smog, df_zdrowie, df_waluty = wczytaj_dane()
 
 st.markdown("""
 <style>
@@ -54,7 +55,7 @@ div[role='radiogroup'] label p {
 """, unsafe_allow_html=True)
 zakladka = st.radio(
     "Wybierz moduł:",
-    ["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi"],
+    ["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi", "💱 Kursy Walut NBP"],
     horizontal=True,
     label_visibility="collapsed"
 )
@@ -69,7 +70,7 @@ def filtruj_czas(df):
     godz = {"Ostatnie 3 godziny": 3, "Ostatnie 12 godzin": 12, "Ostatnie 24 godziny": 24, "Ostatnie 3 dni": 72}[zakres]
     return df[df['Data'] >= df['Data'].max() - pd.Timedelta(hours=godz)]
 
-df_loty_c, df_pogoda_c, df_smog_c, df_zdrowie_c = filtruj_czas(df_loty), filtruj_czas(df_pogoda), filtruj_czas(df_smog), filtruj_czas(df_zdrowie)
+df_loty_c, df_pogoda_c, df_smog_c, df_zdrowie_c, df_waluty_c = filtruj_czas(df_loty), filtruj_czas(df_pogoda), filtruj_czas(df_smog), filtruj_czas(df_zdrowie), filtruj_czas(df_waluty)
 
 if zakladka == "✈️ Radar Lotniczy":
     st.sidebar.divider()
@@ -474,3 +475,63 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
                 "RAM_Wolny_MB": st.column_config.NumberColumn("RAM wolny [MB]", format="%.0f MB"),
                 "Pendrive_Zajete_GB": st.column_config.ProgressColumn("Zajęte USB [GB]", format="%.2f GB", min_value=0, max_value=15), "Pendrive_Wolne_GB": st.column_config.NumberColumn("Wolne USB [GB]", format="%.2f GB")
             })
+
+
+elif zakladka == "💱 Kursy Walut NBP":
+    df_w = df_waluty_c.sort_values("Data") if len(df_waluty_c) > 0 else df_waluty.sort_values("Data")
+    if len(df_w) > 0:
+        ost_eur = df_w["EUR"].iloc[-1]
+        pop_eur = df_w["EUR"].iloc[-2] if len(df_w) > 1 else ost_eur
+        ost_usd = df_w["USD"].iloc[-1]
+        pop_usd = df_w["USD"].iloc[-2] if len(df_w) > 1 else ost_usd
+        ost_data = df_w["Data"].iloc[-1].strftime("%d.%m.%Y")
+
+        k1, k2, k3 = st.columns(3)
+        with k1:
+            with st.container(border=True):
+                st.metric("🇪🇺 Kurs średni EUR (NBP)", f"{ost_eur:.4f} PLN", delta=f"{ost_eur - pop_eur:+.4f} PLN")
+        with k2:
+            with st.container(border=True):
+                st.metric("🇺🇸 Kurs średni USD (NBP)", f"{ost_usd:.4f} PLN", delta=f"{ost_usd - pop_usd:+.4f} PLN")
+        with k3:
+            with st.container(border=True):
+                st.metric("📅 Ostatnia tabela NBP", ost_data, delta=f"Liczba notowań: {len(df_w)}")
+
+        w1, w2 = st.columns(2)
+        with w1:
+            with st.container(border=True):
+                st.subheader("🇪🇺 Notowania EUR / PLN w czasie")
+                fig_eur = px.line(df_w, x="Data", y="EUR", markers=True, labels={"Data": "Data publikacji NBP", "EUR": "Kurs [PLN]"})
+                fig_eur.add_hline(y=df_w["EUR"].mean(), line_dash="dash", line_color="#64748B", annotation_text=f"Średnia: {df_w['EUR'].mean():.4f}")
+                fig_eur.update_traces(line=dict(color="#2563EB", width=3), marker=dict(size=8))
+                fig_eur.update_layout(height=350)
+                st.plotly_chart(fig_eur, use_container_width=True)
+        with w2:
+            with st.container(border=True):
+                st.subheader("🇺🇸 Notowania USD / PLN w czasie")
+                fig_usd = px.line(df_w, x="Data", y="USD", markers=True, labels={"Data": "Data publikacji NBP", "USD": "Kurs [PLN]"})
+                fig_usd.add_hline(y=df_w["USD"].mean(), line_dash="dash", line_color="#64748B", annotation_text=f"Średnia: {df_w['USD'].mean():.4f}")
+                fig_usd.update_traces(line=dict(color="#059669", width=3), marker=dict(size=8))
+                fig_usd.update_layout(height=350)
+                st.plotly_chart(fig_usd, use_container_width=True)
+
+        c_calc, c_tab = st.columns([1, 1.4])
+        with c_calc:
+            with st.container(border=True):
+                st.subheader("🧮 Szybki kalkulator walutowy NBP")
+                kwota_pln = st.number_input("Podaj kwotę w PLN:", min_value=1.0, value=1000.0, step=100.0)
+                st.success(f"**{kwota_pln:,.2f} PLN** = **{kwota_pln / ost_eur:,.2f} EUR**")
+                st.info(f"**{kwota_pln:,.2f} PLN** = **{kwota_pln / ost_usd:,.2f} USD**")
+        with c_tab:
+            with st.container(border=True):
+                st.subheader("📋 Tabela kursów średnich NBP")
+                st.dataframe(
+                    df_w.sort_values("Data", ascending=False),
+                    use_container_width=True, hide_index=True,
+                    column_config={
+                        "Data": st.column_config.DatetimeColumn("Data tabeli NBP", format="DD.MM.YYYY"),
+                        "EUR": st.column_config.NumberColumn("EUR [PLN]", format="%.4f zł"),
+                        "USD": st.column_config.NumberColumn("USD [PLN]", format="%.4f zł")
+                    }
+                )
+                st.download_button("📥 Pobierz historię kursów NBP (CSV)", data=df_w.to_csv(index=False).encode("utf-8"), file_name="kursy_nbp.csv", mime="text/csv")
