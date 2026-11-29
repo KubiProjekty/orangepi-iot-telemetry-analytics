@@ -227,13 +227,13 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
         with g1:
             with st.container(border=True):
                 st.subheader("📈 Przebieg temperatury w czasie [°C]")
-            pog_gap = pog_f.set_index("Data").groupby("Miasto")["Temp_C"].resample("1h").mean().reset_index()
-            fig_t_line = px.line(
-                pog_gap, x="Data", y="Temp_C", color="Miasto", markers=True, color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#059669"},
-                labels={"Data": "Czas pomiaru", "Temp_C": "Temperatura [°C]"}
-            )
-            fig_t_line.add_hline(y=0, line_dash="dash", line_color="#64748B", annotation_text="0°C")
-            fig_t_line.update_traces(line=dict(width=3), marker=dict(size=7))
+                pog_gap = pog_f.set_index("Data").groupby("Miasto")["Temp_C"].resample("1h").mean().reset_index()
+                fig_t_line = px.line(
+                    pog_gap, x="Data", y="Temp_C", color="Miasto", markers=True, color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#059669"},
+                    labels={"Data": "Czas pomiaru", "Temp_C": "Temperatura [°C]"}
+                )
+                fig_t_line.add_hline(y=0, line_dash="dash", line_color="#64748B", annotation_text="0°C")
+                fig_t_line.update_traces(line=dict(width=3), marker=dict(size=7))
                 fig_t_line.update_layout(height=380, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
                 st.plotly_chart(fig_t_line, use_container_width=True)
         with g2:
