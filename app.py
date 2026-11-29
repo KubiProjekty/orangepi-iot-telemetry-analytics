@@ -225,7 +225,8 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
         st.divider()
         g1, g2 = st.columns(2)
         with g1:
-            st.subheader("📈 Przebieg temperatury w czasie [°C]")
+            with st.container(border=True):
+                st.subheader("📈 Przebieg temperatury w czasie [°C]")
             pog_gap = pog_f.set_index("Data").groupby("Miasto")["Temp_C"].resample("1h").mean().reset_index()
             fig_t_line = px.line(
                 pog_gap, x="Data", y="Temp_C", color="Miasto", markers=True, color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#059669"},
@@ -233,10 +234,11 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
             )
             fig_t_line.add_hline(y=0, line_dash="dash", line_color="#64748B", annotation_text="0°C")
             fig_t_line.update_traces(line=dict(width=3), marker=dict(size=7))
-            fig_t_line.update_layout(height=380, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-            st.plotly_chart(fig_t_line, use_container_width=True)
+                fig_t_line.update_layout(height=380, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+                st.plotly_chart(fig_t_line, use_container_width=True)
         with g2:
-            st.subheader("💨 Średni smog PM2.5 a siła wiatru (Przedziały)")
+            with st.container(border=True):
+                st.subheader("💨 Średni smog PM2.5 a siła wiatru (Przedziały)")
             p_h = pog_f.set_index("Data").groupby("Miasto")["Wiatr_kmh"].resample("1h").mean().reset_index()
             s_h = smog_f.set_index("Data").groupby("Miasto")["PM2_5"].resample("1h").mean().reset_index()
             kor_df = p_h.merge(s_h, on=["Miasto", "Data"]).dropna()
@@ -257,21 +259,22 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
 
         st.divider()
         if len(ost_s) > 0:
-            st.subheader("🌫️ Jakość Powietrza – Pył zawieszony PM2.5 (µg/m³)")
-            cols_s = st.columns(len(ost_s))
-            for i, r in ost_s.iterrows(): cols_s[i].metric(r['Miasto'], f"{r['PM2_5']:.1f} µg/m³")
-            smog_gap = smog_f.set_index("Data").groupby("Miasto")["PM2_5"].resample("1h").mean().reset_index()
-            fig_smog = px.line(
-                smog_gap, x="Data", y="PM2_5", color="Miasto", markers=True, color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#059669"},
-                labels={"Data": "Czas pomiaru", "PM2_5": "Stężenie PM2.5 [µg/m³]"}
-            )
-            fig_smog.add_hrect(y0=0, y1=15, fillcolor="#22C55E", opacity=0.08, line_width=0, annotation_text="Dobre (0–15)", annotation_position="top left")
-            fig_smog.add_hrect(y0=15, y1=35, fillcolor="#EAB308", opacity=0.08, line_width=0, annotation_text="Umiarkowane (15–35)", annotation_position="top left")
-            fig_smog.add_hrect(y0=35, y1=max(65, smog_gap["PM2_5"].max() + 5), fillcolor="#EF4444", opacity=0.08, line_width=0, annotation_text="Przekroczenie normy (>35)", annotation_position="top left")
-            fig_smog.add_hline(y=50, line_dash="dash", line_color="#DC2626", annotation_text="Próg alertu Telegram (50 µg/m³)")
-            fig_smog.update_traces(line=dict(width=3), marker=dict(size=7))
-            fig_smog.update_layout(height=400, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-            st.plotly_chart(fig_smog, use_container_width=True)
+            with st.container(border=True):
+                st.subheader("🌫️ Jakość Powietrza – Pył zawieszony PM2.5 (µg/m³)")
+                cols_s = st.columns(len(ost_s))
+                for i, r in ost_s.iterrows(): cols_s[i].metric(r['Miasto'], f"{r['PM2_5']:.1f} µg/m³")
+                smog_gap = smog_f.set_index("Data").groupby("Miasto")["PM2_5"].resample("1h").mean().reset_index()
+                fig_smog = px.line(
+                    smog_gap, x="Data", y="PM2_5", color="Miasto", markers=True, color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#059669"},
+                    labels={"Data": "Czas pomiaru", "PM2_5": "Stężenie PM2.5 [µg/m³]"}
+                )
+                fig_smog.add_hrect(y0=0, y1=15, fillcolor="#22C55E", opacity=0.08, line_width=0, annotation_text="Dobre (0–15)", annotation_position="top left")
+                fig_smog.add_hrect(y0=15, y1=35, fillcolor="#EAB308", opacity=0.08, line_width=0, annotation_text="Umiarkowane (15–35)", annotation_position="top left")
+                fig_smog.add_hrect(y0=35, y1=max(65, smog_gap["PM2_5"].max() + 5), fillcolor="#EF4444", opacity=0.08, line_width=0, annotation_text="Przekroczenie normy (>35)", annotation_position="top left")
+                fig_smog.add_hline(y=50, line_dash="dash", line_color="#DC2626", annotation_text="Próg alertu Telegram (50 µg/m³)")
+                fig_smog.update_traces(line=dict(width=3), marker=dict(size=7))
+                fig_smog.update_layout(height=400, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+                st.plotly_chart(fig_smog, use_container_width=True)
         st.divider()
         st.subheader("🧭 Aktualne warunki pogodowe (Karty miast)")
         karty = st.columns(len(ost_p))
