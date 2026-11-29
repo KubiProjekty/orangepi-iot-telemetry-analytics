@@ -24,6 +24,14 @@ def wczytaj_dane():
 
 df_loty, df_pogoda, df_smog, df_zdrowie = wczytaj_dane()
 
+zakladka = st.radio(
+    "Wybierz moduł:",
+    ["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi"],
+    horizontal=True,
+    label_visibility="collapsed"
+)
+st.divider()
+
 st.sidebar.header("⏱️ Zakres czasu (wszystkie zakładki)")
 zakres = st.sidebar.selectbox("Pokaż dane z okresu:", ["Wszystkie dane", "Ostatnie 3 godziny", "Ostatnie 12 godzin", "Ostatnie 24 godziny", "Ostatnie 3 dni"])
 
@@ -35,32 +43,23 @@ def filtruj_czas(df):
 
 df_loty_c, df_pogoda_c, df_smog_c, df_zdrowie_c = filtruj_czas(df_loty), filtruj_czas(df_pogoda), filtruj_czas(df_smog), filtruj_czas(df_zdrowie)
 
-st.sidebar.divider()
-st.sidebar.header("✈️ Filtry radaru lotniczego")
-wszystkie_kraje = sorted(df_loty['Kraj_Pochodzenia'].dropna().unique())
-wybrane_kraje = st.sidebar.multiselect("Kraj rejestracji (podświetla na mapie):", wszystkie_kraje, default=wszystkie_kraje)
-zakres_wys = st.sidebar.slider("Wysokość lotu [m]:", 0, 14000, (0, 14000), step=500)
+if zakladka == "✈️ Radar Lotniczy":
+    st.sidebar.divider()
+    st.sidebar.header("✈️ Filtry radaru lotniczego")
+    wszystkie_kraje = sorted(df_loty['Kraj_Pochodzenia'].dropna().unique())
+    wybrane_kraje = st.sidebar.multiselect("Kraj rejestracji (podświetla na mapie):", wszystkie_kraje, default=wszystkie_kraje)
+    zakres_wys = st.sidebar.slider("Wysokość lotu [m]:", 0, 14000, (0, 14000), step=500)
 
-st.sidebar.divider()
-st.sidebar.header("🌫️ Filtry pogody i smogu")
-wybrane_miasta = st.sidebar.multiselect("Miasta:", sorted(df_pogoda['Miasto'].dropna().unique()), default=sorted(df_pogoda['Miasto'].dropna().unique()))
-
-tab1, tab2, tab3 = st.tabs(["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi"])
-
-with tab1:
     loty_f = df_loty_c[(df_loty_c['Kraj_Pochodzenia'].isin(wybrane_kraje)) & (df_loty_c['Wysokosc_m'].between(*zakres_wys))].copy()
-    
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("✈️ Wybrane przeloty", len(loty_f))
     c2.metric("🛩️ Unikalne maszyny", loty_f['ICAO24'].nunique() if 'ICAO24' in loty_f.columns else 0)
     c3.metric("📏 Średnia wysokość", f"{loty_f['Wysokosc_m'].mean():.0f} m" if len(loty_f) else "0 m")
     c4.metric("⚡ Średnia prędkość", f"{loty_f['Predkosc_kmh'].mean():.0f} km/h" if len(loty_f) else "0 km/h")
-    
     st.divider()
-    
+
     if len(loty_f) > 0:
         m1, m2 = st.columns([1.4, 1])
-        
         with m1:
             st.subheader("🌍 Mapa Świata: Kraje pochodzenia wykrytych samolotów")
             kraje_agg = loty_f.groupby('Kraj_Pochodzenia').agg(
@@ -69,13 +68,9 @@ with tab1:
                 Sr_Wysokosc_m=('Wysokosc_m', 'mean')
             ).reset_index()
             kraje_agg['Sr_Wysokosc_m'] = kraje_agg['Sr_Wysokosc_m'].round(0)
-            
             fig_map = px.choropleth(
-                kraje_agg,
-                locations="Kraj_Pochodzenia",
-                locationmode="country names",
-                color="Liczba_Lotow",
-                hover_name="Kraj_Pochodzenia",
+                kraje_agg, locations="Kraj_Pochodzenia", locationmode="country names",
+                color="Liczba_Lotow", hover_name="Kraj_Pochodzenia",
                 hover_data={"Liczba_Lotow": True, "Unikalne_Maszyny": True, "Sr_Wysokosc_m": True},
                 color_continuous_scale="YlOrRd",
                 labels={"Liczba_Lotow": "Przeloty", "Unikalne_Maszyny": "Maszyny", "Sr_Wysokosc_m": "Śr. pułap [m]"}
@@ -83,7 +78,6 @@ with tab1:
             fig_map.update_geos(showframe=False, showcoastlines=True, projection_type="natural earth", bgcolor="rgba(0,0,0,0)")
             fig_map.update_layout(margin=dict(l=0, r=0, t=10, b=0), height=380)
             st.plotly_chart(fig_map, use_container_width=True)
-            
         with m2:
             st.subheader("🧭 Korytarze powietrzne (Kierunek lotu 0°–360°)")
             if 'Kierunek_st' in loty_f.columns:
@@ -100,7 +94,6 @@ with tab1:
 
         st.divider()
         w1, w2 = st.columns(2)
-        
         with w1:
             st.subheader("📈 Profil lotu: Prędkość vs Wysokość (Tranzyt vs Wznoszenie)")
             loty_f['Profil_Lotu'] = np.where(loty_f['Wysokosc_m'] >= 9000, "Tranzyt (>= 9 000 m)", "Wznoszenie / Zniżanie (< 9 000 m)")
@@ -111,17 +104,13 @@ with tab1:
             )
             fig_sc.update_layout(height=360)
             st.plotly_chart(fig_sc, use_container_width=True)
-            
         with w2:
             st.subheader("🔥 Aktywność godzinowa TOP 10 krajów (Mapa ciepła)")
             top10 = loty_f['Kraj_Pochodzenia'].value_counts().head(10).index
             heat_df = loty_f[loty_f['Kraj_Pochodzenia'].isin(top10)].copy()
             heat_df['Godzina'] = heat_df['Data'].dt.hour
             piv = heat_df.pivot_table(index='Kraj_Pochodzenia', columns='Godzina', values='ICAO24', aggfunc='count', fill_value=0)
-            fig_heat = px.imshow(
-                piv, aspect="auto", color_continuous_scale="Viridis",
-                labels=dict(x="Godzina doby", y="Kraj pochodzenia", color="Przeloty")
-            )
+            fig_heat = px.imshow(piv, aspect="auto", color_continuous_scale="Viridis", labels=dict(x="Godzina doby", y="Kraj pochodzenia", color="Przeloty"))
             fig_heat.update_layout(height=360)
             st.plotly_chart(fig_heat, use_container_width=True)
 
@@ -132,7 +121,11 @@ with tab1:
     else:
         st.info("Brak przelotów spełniających wybrane kryteria filtrowania.")
 
-with tab2:
+elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
+    st.sidebar.divider()
+    st.sidebar.header("🌫️ Filtry pogody i smogu")
+    wybrane_miasta = st.sidebar.multiselect("Miasta:", sorted(df_pogoda['Miasto'].dropna().unique()), default=sorted(df_pogoda['Miasto'].dropna().unique()))
+
     pog_f = df_pogoda_c[df_pogoda_c['Miasto'].isin(wybrane_miasta)]
     smog_f = df_smog_c[df_smog_c['Miasto'].isin(wybrane_miasta)]
     if len(pog_f) > 0:
@@ -171,12 +164,12 @@ with tab2:
             cols_h = st.columns(len(ost_p))
             for i, r in ost_p.iterrows(): cols_h[i].metric(r['Miasto'], f"{r['Wilgotnosc_proc']:.0f} %")
 
-with tab3:
+elif zakladka == "🖥️ Telemetria Orange Pi":
     if len(df_zdrowie_c) > 0:
         df_z = df_zdrowie_c.sort_values("Data").set_index("Data").resample("1h").mean(numeric_only=True).reset_index()
         df_z['Trend_CPU'] = df_z['Temp_CPU_C'].rolling(window=5, min_periods=1).mean()
-        akt_cpu = df_z['Temp_CPU_C'].iloc[-1]
 
+        akt_cpu = df_z['Temp_CPU_C'].iloc[-1]
         pop_cpu = df_z['Temp_CPU_C'].iloc[-2] if len(df_z) > 1 else akt_cpu
         if akt_cpu < 55.0: st.success(f"✅ Status systemu: PRAWIDŁOWY ({akt_cpu:.1f}°C)")
         else: st.warning(f"⚠️ Status systemu: PODWYŻSZONA TEMP. ({akt_cpu:.1f}°C)")
