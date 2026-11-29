@@ -586,66 +586,68 @@ elif zakladka == "📡 Eter Radiowy 433 MHz":
     sdr_f = df_sdr_c[df_sdr_c["Model"].isin(wybrane_modele)].copy() if len(df_sdr_c) > 0 else df_sdr[df_sdr["Model"].isin(wybrane_modele)].copy()
     sdr_f["Temperatura_C"] = pd.to_numeric(sdr_f["Temperatura_C"], errors="coerce")
     sdr_f["Wilgotnosc_proc"] = pd.to_numeric(sdr_f["Wilgotnosc_proc"], errors="coerce")
-    czujniki_temp = sdr_f.dropna(subset=["Temperatura_C"])
+    czujniki_temp = sdr_f.dropna(subset=["Temperatura_C"]).sort_values("Data")
+    minsk_api = df_pogoda_c[df_pogoda_c["Miasto"] == "Minsk Mazowiecki"].sort_values("Data")
+
+    ost_t_sdr = czujniki_temp["Temperatura_C"].iloc[-1] if len(czujniki_temp) > 0 else None
+    ost_t_api = minsk_api["Temp_C"].iloc[-1] if len(minsk_api) > 0 else None
+    ost_h_sdr = czujniki_temp["Wilgotnosc_proc"].iloc[-1] if len(czujniki_temp) > 0 and pd.notna(czujniki_temp["Wilgotnosc_proc"].iloc[-1]) else None
 
     s1, s2, s3, s4 = st.columns(4)
     with s1:
         with st.container(border=True):
-            st.metric("📻 Odebrane ramki SDR", len(sdr_f))
+            st.metric("📻 Odebrane ramki SDR", len(sdr_f), delta=f"Typy urządzeń: {sdr_f['Model'].nunique()}", delta_color="off")
     with s2:
         with st.container(border=True):
-            st.metric("📟 Unikalne nadajniki", sdr_f["ID_Urzadzenia"].nunique())
+            st.metric("🌡️ Czujnik radiowy (433 MHz)", f"{ost_t_sdr:.1f} °C" if ost_t_sdr is not None else "Brak", delta="Nadajnik: Nexus-TH", delta_color="off")
     with s3:
         with st.container(border=True):
-            ost_t_sdr = f"{czujniki_temp['Temperatura_C'].iloc[-1]:.1f} °C" if len(czujniki_temp) > 0 else "Brak"
-            st.metric("🌡️ Czujnik radiowy (Nexus)", ost_t_sdr)
+            if ost_t_sdr is not None and ost_t_api is not None:
+                st.metric("⚖️ Różnica (Antena − API)", f"{ost_t_sdr - ost_t_api:+.1f} °C", delta=f"API Open-Meteo: {ost_t_api:.1f} °C", delta_color="off")
+            else:
+                st.metric("⚖️ Różnica (Antena − API)", "Brak danych")
     with s4:
         with st.container(border=True):
-            ost_h_sdr = f"{czujniki_temp['Wilgotnosc_proc'].iloc[-1]:.0f} %" if len(czujniki_temp) > 0 and pd.notna(czujniki_temp['Wilgotnosc_proc'].iloc[-1]) else "Brak"
-            st.metric("💧 Wilgotność radiowa", ost_h_sdr)
+            st.metric("💧 Wilgotność radiowa", f"{ost_h_sdr:.0f} %" if ost_h_sdr is not None else "Brak", delta="Stan baterii: 🔋 OK", delta_color="off")
 
-    w1, w2 = st.columns([1.4, 1])
+    w1, w2 = st.columns(2)
     with w1:
         with st.container(border=True):
-            st.subheader("🌡️ Fizyczny czujnik 433 MHz vs Prognoza API (Mińsk Maz.)")
+            st.subheader("🌡️ Fuzja 1: Temperatura (Antena 433 MHz vs API)")
             fig_por = go.Figure()
             if len(czujniki_temp) > 0:
-                fig_por.add_trace(go.Scatter(
-                    x=czujniki_temp["Data"], y=czujniki_temp["Temperatura_C"],
-                    mode="lines+markers", name="Antena RTL-SDR (Nexus-TH 433 MHz)",
-                    line=dict(color="#7C3AED", width=3), marker=dict(size=8)
-                ))
-            minsk_api = df_pogoda_c[df_pogoda_c["Miasto"] == "Minsk Mazowiecki"].sort_values("Data")
+                fig_por.add_trace(go.Scatter(x=czujniki_temp["Data"], y=czujniki_temp["Temperatura_C"], mode="lines+markers", name="Antena RTL-SDR (Nexus-TH)", line=dict(color="#7C3AED", width=3), marker=dict(size=7)))
             if len(minsk_api) > 0:
-                fig_por.add_trace(go.Scatter(
-                    x=minsk_api["Data"], y=minsk_api["Temp_C"],
-                    mode="lines+markers", name="API Open-Meteo (Mińsk Maz.)",
-                    line=dict(color="#DC2626", width=2, dash="dash"), marker=dict(size=6)
-                ))
-            fig_por.update_layout(height=360, yaxis_title="Temperatura [°C]", legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+                fig_por.add_trace(go.Scatter(x=minsk_api["Data"], y=minsk_api["Temp_C"], mode="lines+markers", name="API Open-Meteo (Mińsk Maz.)", line=dict(color="#DC2626", width=2.5, dash="dash"), marker=dict(size=6)))
+            fig_por.update_layout(height=350, yaxis_title="Temperatura [°C]", legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
             st.plotly_chart(fig_por, use_container_width=True)
 
     with w2:
         with st.container(border=True):
-            st.subheader("📊 Aktywność nadajników w eterze 433 MHz")
+            st.subheader("💧 Fuzja 2: Wilgotność (Antena 433 MHz vs API)")
+            fig_wilg = go.Figure()
+            if len(czujniki_temp.dropna(subset=["Wilgotnosc_proc"])) > 0:
+                fig_wilg.add_trace(go.Scatter(x=czujniki_temp["Data"], y=czujniki_temp["Wilgotnosc_proc"], mode="lines+markers", name="Antena RTL-SDR (Nexus-TH)", line=dict(color="#2563EB", width=3), marker=dict(size=7)))
+            if len(minsk_api) > 0 and "Wilgotnosc_proc" in minsk_api.columns:
+                fig_wilg.add_trace(go.Scatter(x=minsk_api["Data"], y=minsk_api["Wilgotnosc_proc"], mode="lines+markers", name="API Open-Meteo (Mińsk Maz.)", line=dict(color="#059669", width=2.5, dash="dash"), marker=dict(size=6)))
+            fig_wilg.update_layout(height=350, yaxis_title="Wilgotność [%]", legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+            st.plotly_chart(fig_wilg, use_container_width=True)
+
+    b1, b2 = st.columns([1, 1.8])
+    with b1:
+        with st.container(border=True):
+            st.subheader("📊 Aktywność w eterze 433 MHz")
             rozklad_sdr = sdr_f["Model"].value_counts().reset_index()
             rozklad_sdr.columns = ["Model", "Liczba_Ramek"]
             fig_bar_sdr = px.bar(rozklad_sdr, x="Model", y="Liczba_Ramek", color="Model", text_auto=True)
             fig_bar_sdr.update_layout(height=360, showlegend=False, yaxis_title="Odebrane pakiety")
             st.plotly_chart(fig_bar_sdr, use_container_width=True)
 
-    with st.container(border=True):
-        st.subheader("📋 Logi odebranych transmisji radiowych (433.92 MHz)")
-        st.dataframe(
-            sdr_f.sort_values("Data", ascending=False).head(30),
-            use_container_width=True, hide_index=True,
-            column_config={
-                "Data": st.column_config.DatetimeColumn("Czas odbioru", format="DD.MM.YYYY HH:mm:ss"),
-                "Model": st.column_config.TextColumn("Typ urządzenia"),
-                "ID_Urzadzenia": st.column_config.TextColumn("ID nadajnika"),
-                "Kanal": st.column_config.TextColumn("Kanał"),
-                "Temperatura_C": st.column_config.NumberColumn("Temperatura [°C]", format="%.2f °C"),
-                "Wilgotnosc_proc": st.column_config.NumberColumn("Wilgotność [%]", format="%d %%"),
-                "Bateria_OK": st.column_config.TextColumn("Bateria (1=OK)")
-            }
-        )
+    with b2:
+        with st.container(border=True):
+            st.subheader("📋 Logi odebranych transmisji radiowych (433.92 MHz)")
+            tab_sdr = sdr_f.sort_values("Data", ascending=False).head(30).copy()
+            tab_sdr["Temperatura_Wysw"] = tab_sdr["Temperatura_C"].apply(lambda x: f"{x:.2f} °C" if pd.notna(x) else "—")
+            tab_sdr["Wilgotnosc_Wysw"] = tab_sdr["Wilgotnosc_proc"].apply(lambda x: f"{x:.0f} %" if pd.notna(x) else "—")
+            tab_sdr["Bateria_Wysw"] = tab_sdr["Bateria_OK"].astype(str).replace({"1": "🔋 OK", "0": "🪫 Słaba", "": "—", "nan": "—", "None": "—"})
+            st.dataframe(tab_sdr[["Data", "Model", "ID_Urzadzenia", "Kanal", "Temperatura_Wysw", "Wilgotnosc_Wysw", "Bateria_Wysw"]], use_container_width=True, hide_index=True, height=360, column_config={"Data": st.column_config.DatetimeColumn("Czas odbioru", format="DD.MM.YYYY HH:mm:ss"), "Model": st.column_config.TextColumn("Typ urządzenia"), "ID_Urzadzenia": st.column_config.TextColumn("ID nadajnika"), "Kanal": st.column_config.TextColumn("Kanał"), "Temperatura_Wysw": st.column_config.TextColumn("Temperatura"), "Wilgotnosc_Wysw": st.column_config.TextColumn("Wilgotność"), "Bateria_Wysw": st.column_config.TextColumn("Bateria")})
