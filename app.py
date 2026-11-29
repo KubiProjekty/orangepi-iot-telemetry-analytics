@@ -268,16 +268,27 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
             fig_smog.update_layout(height=400, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
             st.plotly_chart(fig_smog, use_container_width=True)
         st.divider()
-        st.subheader("🔽 Aktualne Ciśnienie (hPa)")
-        cols_p = st.columns(len(ost_p))
-        for i, r in ost_p.iterrows(): cols_p[i].metric(r['Miasto'], f"{r['Cisnienie_hPa']:.0f} hPa")
-        st.subheader("💨 Aktualny Wiatr (km/h)")
-        cols_w = st.columns(len(ost_p))
-        for i, r in ost_p.iterrows(): cols_w[i].metric(r['Miasto'], f"{r['Wiatr_kmh']:.1f} km/h")
-        if 'Wilgotnosc_proc' in ost_p.columns:
-            st.subheader("💧 Aktualna Wilgotność (%)")
-            cols_h = st.columns(len(ost_p))
-            for i, r in ost_p.iterrows(): cols_h[i].metric(r['Miasto'], f"{r['Wilgotnosc_proc']:.0f} %")
+        st.subheader("🧭 Aktualne warunki pogodowe (Karty miast)")
+        karty = st.columns(len(ost_p))
+        for i, (_, r) in enumerate(ost_p.iterrows()):
+            with karty[i]:
+                with st.container(border=True):
+                    st.markdown(f"### 📍 {r['Miasto']}")
+                    st.metric("🔽 Ciśnienie", f"{r['Cisnienie_hPa']:.0f} hPa", delta=f"{r['Cisnienie_hPa'] - 1013:+.0f} hPa vs norma")
+                    st.metric("💨 Prędkość wiatru", f"{r['Wiatr_kmh']:.1f} km/h")
+                    if 'Wilgotnosc_proc' in ost_p.columns and pd.notna(r['Wilgotnosc_proc']):
+                        st.metric("💧 Wilgotność", f"{r['Wilgotnosc_proc']:.0f} %")
+
+        st.subheader("🔽 Przebieg ciśnienia atmosferycznego w czasie [hPa]")
+        cis_gap = pog_f.set_index("Data").groupby("Miasto")["Cisnienie_hPa"].resample("1h").mean().reset_index()
+        fig_cis = px.line(
+            cis_gap, x="Data", y="Cisnienie_hPa", color="Miasto", markers=True,
+            labels={"Data": "Czas pomiaru", "Cisnienie_hPa": "Ciśnienie [hPa]"}
+        )
+        fig_cis.add_hline(y=1013, line_dash="dash", line_color="#64748B", annotation_text="Ciśnienie normalne (1013 hPa)")
+        fig_cis.update_traces(line=dict(width=3), marker=dict(size=6))
+        fig_cis.update_layout(height=340, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+        st.plotly_chart(fig_cis, use_container_width=True)
 
 elif zakladka == "🖥️ Telemetria Orange Pi":
     if len(df_zdrowie_c) > 0:
