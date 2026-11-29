@@ -354,18 +354,17 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
         with g1:
             with st.container(border=True):
                 fig_g_cpu = go.Figure(go.Indicator(
-                    mode="gauge+number+delta",
-                    value=akt_cpu,
+                    mode="gauge+number+delta", value=akt_cpu,
                     delta={'reference': pop_cpu, 'valueformat': '.1f', 'increasing': {'color': '#DC2626'}, 'decreasing': {'color': '#16A34A'}},
                     number={'suffix': " °C", 'font': {'size': 36}},
                     title={'text': "🌡️ Temperatura CPU", 'font': {'size': 18}},
                     gauge={
-                        'axis': {'range': [20, 85]},
+                        'axis': {'range': list((20, 80))},
                         'bar': {'color': "#2563EB"},
                         'steps': [
-                            {'range':, 'color': "#DCFCE7"},
-                            {'range':, 'color': "#FEF3C7"},
-                            {'range':, 'color': "#FEE2E2"}
+                            {'range': list((20, 55)), 'color': "#DCFCE7"},
+                            {'range': list((55, 65)), 'color': "#FEF3C7"},
+                            {'range': list((65, 80)), 'color': "#FEE2E2"}
                         ],
                         'threshold': {'line': {'color': "#DC2626", 'width': 3}, 'thickness': 0.8, 'value': 65}
                     }
@@ -376,17 +375,16 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
         with g2:
             with st.container(border=True):
                 fig_g_ram = go.Figure(go.Indicator(
-                    mode="gauge+number",
-                    value=akt_ram,
+                    mode="gauge+number", value=akt_ram,
                     number={'suffix': " MB", 'font': {'size': 36}},
                     title={'text': "💾 Pamięć RAM (z 1024 MB)", 'font': {'size': 18}},
                     gauge={
-                        'axis': {'range': [0, 1024]},
+                        'axis': {'range': list((0, 1024))},
                         'bar': {'color': "#059669"},
                         'steps': [
-                            {'range':, 'color': "#DCFCE7"},
-                            {'range':, 'color': "#FEF3C7"},
-                            {'range':, 'color': "#FEE2E2"}
+                            {'range': list((0, 600)), 'color': "#DCFCE7"},
+                            {'range': list((600, 850)), 'color': "#FEF3C7"},
+                            {'range': list((850, 1024)), 'color': "#FEE2E2"}
                         ]
                     }
                 ))
@@ -396,17 +394,16 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
         with g3:
             with st.container(border=True):
                 fig_g_usb = go.Figure(go.Indicator(
-                    mode="gauge+number",
-                    value=akt_usb,
+                    mode="gauge+number", value=akt_usb,
                     number={'suffix': " GB", 'valueformat': '.2f', 'font': {'size': 36}},
                     title={'text': "💽 Wolne miejsce USB (z 16 GB)", 'font': {'size': 18}},
                     gauge={
-                        'axis': {'range': [0, 16]},
+                        'axis': {'range': list((0, 16))},
                         'bar': {'color': "#7C3AED"},
                         'steps': [
-                            {'range':, 'color': "#FEE2E2"},
-                            {'range':, 'color': "#FEF3C7"},
-                            {'range':, 'color': "#F3E8FF"}
+                            {'range': list((0, 2)), 'color': "#FEE2E2"},
+                            {'range': list((2, 5)), 'color': "#FEF3C7"},
+                            {'range': list((5, 16)), 'color': "#F3E8FF"}
                         ]
                     }
                 ))
