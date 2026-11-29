@@ -649,5 +649,5 @@ elif zakladka == "📡 Eter Radiowy 433 MHz":
             tab_sdr = sdr_f.sort_values("Data", ascending=False).head(30).copy()
             tab_sdr["Temperatura_Wysw"] = tab_sdr["Temperatura_C"].apply(lambda x: f"{x:.2f} °C" if pd.notna(x) else "—")
             tab_sdr["Wilgotnosc_Wysw"] = tab_sdr["Wilgotnosc_proc"].apply(lambda x: f"{x:.0f} %" if pd.notna(x) else "—")
-            tab_sdr["Bateria_Wysw"] = tab_sdr["Bateria_OK"].astype(str).replace({"1": "🔋 OK", "0": "🪫 Słaba", "": "—", "nan": "—", "None": "—"})
+            tab_sdr["Bateria_Wysw"] = tab_sdr["Bateria_OK"].astype(str).replace({"1": "🔋 OK", "1.0": "🔋 OK", "0": "🪫 Słaba", "0.0": "🪫 Słaba", "": "—", "nan": "—", "None": "—"})
             st.dataframe(tab_sdr[["Data", "Model", "ID_Urzadzenia", "Kanal", "Temperatura_Wysw", "Wilgotnosc_Wysw", "Bateria_Wysw"]], use_container_width=True, hide_index=True, height=360, column_config={"Data": st.column_config.DatetimeColumn("Czas odbioru", format="DD.MM.YYYY HH:mm:ss"), "Model": st.column_config.TextColumn("Typ urządzenia"), "ID_Urzadzenia": st.column_config.TextColumn("ID nadajnika"), "Kanal": st.column_config.TextColumn("Kanał"), "Temperatura_Wysw": st.column_config.TextColumn("Temperatura"), "Wilgotnosc_Wysw": st.column_config.TextColumn("Wilgotność"), "Bateria_Wysw": st.column_config.TextColumn("Bateria")})
