@@ -40,8 +40,6 @@ with open("/mnt/python_skrypty/historia_zdrowia.csv", "r", encoding="utf-8") as 
 
 # 4. Docelowe progi alarmowe
 alerty = []
-if temp_minsk is not None and temp_minsk < -5.0:
-    alerty.append(f"🥶 Silny mróz w Mińsku Mazowieckim: {temp_minsk:.1f}°C (próg < -5°C)")
 
 if pm25_minsk is not None and pm25_minsk > 50.0:
     alerty.append(f"🌫️ Wysoki smog PM2.5 w Mińsku Maz.: {pm25_minsk:.1f} µg/m³ (próg > 50 µg/m³)")
