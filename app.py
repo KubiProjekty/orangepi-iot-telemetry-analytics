@@ -97,7 +97,7 @@ with tab2:
 
 with tab3:
     if len(df_zdrowie_c) > 0:
-        df_z = df_zdrowie_c.sort_values("Data").copy()
+        df_z = df_zdrowie_c.sort_values("Data").set_index("Data").resample("1h").mean(numeric_only=True).reset_index()
         df_z['Trend_CPU'] = df_z['Temp_CPU_C'].rolling(window=5, min_periods=1).mean()
         akt_cpu = df_z['Temp_CPU_C'].iloc[-1]
         pop_cpu = df_z['Temp_CPU_C'].iloc[-2] if len(df_z) > 1 else akt_cpu
@@ -116,8 +116,8 @@ with tab3:
         with o1:
             st.subheader("Temperatura CPU + Średnia krocząca (5 pomiarów)")
             fig_cpu = go.Figure()
-            fig_cpu.add_trace(go.Scatter(x=df_z['Data'], y=df_z['Temp_CPU_C'], mode='lines+markers', name='Odczyt [°C]'))
-            fig_cpu.add_trace(go.Scatter(x=df_z['Data'], y=df_z['Trend_CPU'], mode='lines', name='Trend (średnia krocząca)', line=dict(width=3)))
+            fig_cpu.add_trace(go.Scatter(x=df_z['Data'], y=df_z['Temp_CPU_C'], mode='lines+markers', name='Odczyt [°C]', connectgaps=False))
+            fig_cpu.add_trace(go.Scatter(x=df_z['Data'], y=df_z['Trend_CPU'], mode='lines', name='Trend (średnia krocząca)', connectgaps=False, line=dict(width=3)))
             st.plotly_chart(fig_cpu, use_container_width=True)
         with o2:
             if 'RAM_Uzyty_MB' in df_z.columns and len(df_z) > 2:
