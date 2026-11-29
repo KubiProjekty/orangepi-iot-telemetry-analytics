@@ -151,7 +151,7 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
             mapa_df["Sr_Temp"] = mapa_df["Sr_Temp"].round(1)
             mapa_df["Sr_PM25"] = mapa_df["Sr_PM25"].fillna(10).round(1)
             mapa_df["Sr_Wiatr"] = mapa_df["Sr_Wiatr"].round(1)
-            mapa_df["Etykieta"] = mapa_df["Miasto"] + "<br>" + mapa_df["Sr_Temp"].astype(str) + "°C | PM2.5: " + mapa_df["Sr_PM25"].astype(str)
+            mapa_df["Etykieta"] = "<b>" + mapa_df["Miasto"] + "</b><br><b>" + mapa_df["Sr_Temp"].astype(str) + "°C | PM2.5: " + mapa_df["Sr_PM25"].astype(str) + "</b>"
 
             fig_pl = go.Figure()
             fig_pl.add_trace(go.Choropleth(
@@ -162,10 +162,10 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
             fig_pl.add_trace(go.Scattergeo(
                 lat=mapa_df["lat"], lon=mapa_df["lon"],
                 text=mapa_df["Etykieta"], textposition=mapa_df["pozycja"],
-                textfont=dict(size=12, color="#111111"),
+                textfont=dict(size=14, color="#000000"),
                 mode="markers+text",
                 marker=dict(
-                    size=mapa_df["Sr_PM25"] * 0.9 + 14,
+                    size=mapa_df["Sr_PM25"] * 1.1 + 18,
                     color=mapa_df["Sr_Temp"],
                     colorscale="RdYlBu_r",
                     colorbar=dict(title="Temp [°C]", thickness=14, len=0.75),
@@ -197,25 +197,25 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
             fig_rng.add_trace(go.Scatter(
                 x=stat_p["Min [°C]"], y=stat_p["Miasto"], mode="markers+text", name="Min [°C]",
                 text=stat_p["Min [°C]"].astype(str) + "°", textposition="bottom center",
-                marker=dict(color="#2563EB", size=13)
+                textfont=dict(size=14, color="#1E3A8A"), marker=dict(color="#2563EB", size=16)
             ))
             fig_rng.add_trace(go.Scatter(
                 x=stat_p["Średnia [°C]"], y=stat_p["Miasto"], mode="markers+text", name="Średnia [°C]",
                 text=stat_p["Średnia [°C]"].astype(str) + "°", textposition="top center",
-                marker=dict(color="#F59E0B", size=13, symbol="diamond")
+                textfont=dict(size=14, color="#B45309"), marker=dict(color="#F59E0B", size=16, symbol="diamond")
             ))
             fig_rng.add_trace(go.Scatter(
                 x=stat_p["Max [°C]"], y=stat_p["Miasto"], mode="markers+text", name="Max [°C]",
                 text=stat_p["Max [°C]"].astype(str) + "°", textposition="bottom center",
-                marker=dict(color="#DC2626", size=13)
+                textfont=dict(size=14, color="#991B1B"), marker=dict(color="#DC2626", size=16)
             ))
             fig_rng.update_layout(
                 height=250, margin=dict(l=0, r=10, t=20, b=10),
-                xaxis_title="Temperatura [°C]",
+                xaxis_title="Temperatura [°C]", yaxis=dict(tickfont=dict(size=14)), xaxis=dict(tickfont=dict(size=13)),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
             )
             st.plotly_chart(fig_rng, use_container_width=True)
-            st.dataframe(stat_p, use_container_width=True, hide_index=True)
+            st.table(stat_p.set_index("Miasto"))
 
         st.divider()
         g1, g2 = st.columns(2)
