@@ -143,7 +143,7 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
                 "Miasto": ["Minsk Mazowiecki", "Annopol", "Krakow"],
                 "lat": [52.1794, 50.8842, 50.0647],
                 "lon": [21.5725, 21.8617, 19.9450],
-                "pozycja": ["top center", "middle right", "bottom left"]
+                "pozycja": ["top center", "middle right", "bottom center"]
             })
             t_agg = pog_f.groupby("Miasto").agg(Sr_Temp=("Temp_C", "mean"), Sr_Wiatr=("Wiatr_kmh", "mean")).reset_index()
             s_agg = smog_f.groupby("Miasto").agg(Sr_PM25=("PM2_5", "mean")).reset_index()
@@ -151,7 +151,7 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
             mapa_df["Sr_Temp"] = mapa_df["Sr_Temp"].round(1)
             mapa_df["Sr_PM25"] = mapa_df["Sr_PM25"].fillna(10).round(1)
             mapa_df["Sr_Wiatr"] = mapa_df["Sr_Wiatr"].round(1)
-            mapa_df["Etykieta"] = mapa_df["Miasto"] + " (" + mapa_df["Sr_Temp"].astype(str) + "°C)"
+            mapa_df["Etykieta"] = mapa_df["Miasto"] + "<br>" + mapa_df["Sr_Temp"].astype(str) + "°C | PM2.5: " + mapa_df["Sr_PM25"].astype(str)
 
             fig_pl = go.Figure()
             fig_pl.add_trace(go.Choropleth(
