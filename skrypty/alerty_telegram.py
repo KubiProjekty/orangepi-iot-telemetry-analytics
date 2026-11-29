@@ -46,8 +46,6 @@ if temp_minsk is not None and temp_minsk < -5.0:
 if pm25_minsk is not None and pm25_minsk > 50.0:
     alerty.append(f"🌫️ Wysoki smog PM2.5 w Mińsku Maz.: {pm25_minsk:.1f} µg/m³ (próg > 50 µg/m³)")
 
-if temp_cpu is not None and temp_cpu > 30.0:
-    alerty.append(f"🧪 TEST CRON: CPU Orange Pi = {temp_cpu:.1f}°C (próg testowy > 30°C)")
 
 if temp_cpu is not None and temp_cpu > 65.0:
     alerty.append(f"🔥 Przegrzanie CPU Orange Pi: {temp_cpu:.1f}°C (próg > 65°C)")
