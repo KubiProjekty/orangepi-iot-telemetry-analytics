@@ -43,3 +43,9 @@ Kompleksowy projekt **End-to-End Data Engineering, Analytics Engineering & BI** 
 * `dane/` — automatycznie aktualizowane zbiory CSV oraz plik raportu **Power BI** (`orangepi_iot_raport.pbix`).
 * `analiza/` — notatniki badawcze z analizą eksploracyjną, zaawansowanym SQL (`CTE`, `RANK`, `LAG`) oraz modelem ML.
 * `app.py` — kod aplikacji webowej w **Streamlit**.
+
+
+### 📡 Rozszerzenie: Multi-Node Edge IoT + RTL-SDR (`orangepi-sdr`)
+Projekt został rozbudowany o **drugi niezależny serwer brzegowy Linux (Orange Pi + odbiornik USB RTL-SDR RTL2832U)** pracujący równolegle w sieci:
+- **Ciągły nasłuch radiowy 24/7 (`systemd` + `rtl_433`):** Przechwytywanie na żywo transmisji w paśmie **433.92 MHz** (m.in. lokalne stacje pogodowe `Nexus-TH` oraz piloty samochodowe `Ford-CarRemote` ze zmiennym kodem *rolling code*).
+- **Fuzja danych fizycznych i chmurowych:** Zestawienie w czasie rzeczywistym temperatury i wilgotności odebranej bezpośrednio z anteny z prognozą z Open-Meteo API (`5. zakładka w Streamlit: Eter Radiowy 433 MHz`).

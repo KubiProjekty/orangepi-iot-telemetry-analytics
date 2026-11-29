@@ -187,3 +187,10 @@ CALCULATE(
     CONTAINSSTRING(dim_miasta[nazwa_miasta], "Minsk")
 )
 
+
+
+## Etap 7: Multi-Node Edge IoT & Odbiornik Radiowy RTL-SDR (Ukończono)
+- [x] Konfiguracja drugiego serwera brzegowego (`orangepi-sdr`) z odbiornikiem USB RTL-SDR (`RTL2838 / R828D`).
+- [x] Uruchomienie usługi systemowej `systemd` (`rtl433-nasluch.service`) zbierającej 24/7 ramki radiowe z pasma `433.92 MHz`.
+- [x] Zautomatyzowana obróbka i synchronizacja pliku `dane/historia_sdr_433.csv` na GitHub (`cron`).
+- [x] Rozbudowa aplikacji Streamlit do **5 zakładek** (dodanie modułu *Kursy Walut NBP* oraz *Eter Radiowy 433 MHz* z fuzją pomiarów fizycznych i API).
