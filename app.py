@@ -223,7 +223,7 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
             st.subheader("📈 Przebieg temperatury w czasie [°C]")
             pog_gap = pog_f.set_index("Data").groupby("Miasto")["Temp_C"].resample("1h").mean().reset_index()
             fig_t_line = px.line(
-                pog_gap, x="Data", y="Temp_C", color="Miasto", markers=True, color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#D97706"},
+                pog_gap, x="Data", y="Temp_C", color="Miasto", markers=True, color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#059669"},
                 labels={"Data": "Czas pomiaru", "Temp_C": "Temperatura [°C]"}
             )
             fig_t_line.add_hline(y=0, line_dash="dash", line_color="#64748B", annotation_text="0°C")
@@ -243,7 +243,7 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
                 )
                 wiatr_agg = kor_df.groupby(["Strefa_Wiatru", "Miasto"], observed=True)["PM2_5"].mean().round(1).reset_index()
                 fig_kor = px.bar(
-                    wiatr_agg, x="Strefa_Wiatru", y="PM2_5", color="Miasto", barmode="group", color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#D97706"}, text_auto=True,
+                    wiatr_agg, x="Strefa_Wiatru", y="PM2_5", color="Miasto", barmode="group", color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#059669"}, text_auto=True,
                     labels={"Strefa_Wiatru": "Siła wiatru", "PM2_5": "Średni smog PM2.5 [µg/m³]"}
                 )
                 fig_kor.update_traces(textfont=dict(size=13), textposition="outside")
@@ -257,7 +257,7 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
             for i, r in ost_s.iterrows(): cols_s[i].metric(r['Miasto'], f"{r['PM2_5']:.1f} µg/m³")
             smog_gap = smog_f.set_index("Data").groupby("Miasto")["PM2_5"].resample("1h").mean().reset_index()
             fig_smog = px.line(
-                smog_gap, x="Data", y="PM2_5", color="Miasto", markers=True, color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#D97706"},
+                smog_gap, x="Data", y="PM2_5", color="Miasto", markers=True, color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#059669"},
                 labels={"Data": "Czas pomiaru", "PM2_5": "Stężenie PM2.5 [µg/m³]"}
             )
             fig_smog.add_hrect(y0=0, y1=15, fillcolor="#22C55E", opacity=0.08, line_width=0, annotation_text="Dobre (0–15)", annotation_position="top left")
@@ -282,7 +282,7 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
         st.subheader("🔽 Przebieg ciśnienia atmosferycznego w czasie [hPa]")
         cis_gap = pog_f.set_index("Data").groupby("Miasto")["Cisnienie_hPa"].resample("1h").mean().reset_index()
         fig_cis = px.line(
-            cis_gap, x="Data", y="Cisnienie_hPa", color="Miasto", markers=True, color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#D97706"},
+            cis_gap, x="Data", y="Cisnienie_hPa", color="Miasto", markers=True, color_discrete_map={"Minsk Mazowiecki": "#DC2626", "Annopol": "#2563EB", "Krakow": "#059669"},
             labels={"Data": "Czas pomiaru", "Cisnienie_hPa": "Ciśnienie [hPa]"}
         )
         fig_cis.add_hline(y=1013, line_dash="dash", line_color="#64748B", annotation_text="Ciśnienie normalne (1013 hPa)")
