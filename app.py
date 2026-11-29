@@ -534,7 +534,7 @@ elif zakladka == "💱 Kursy Walut NBP":
                 df_w_sort = df_w.sort_values("Data", ascending=False).reset_index(drop=True)
                 df_w_sort["Data_Str"] = df_w_sort["Data"].dt.strftime("%d.%m.%Y")
                 wybrana_data = st.selectbox("Wybierz datę tabeli NBP:", df_w_sort["Data_Str"].tolist(), index=min(4, len(df_w_sort)-1))
-                wiersz_d = df_w_sort[df_w_sort["Data_Str"] == wybrana_data].iloc
+                wiersz_d = next(iter(df_w_sort[df_w_sort["Data_Str"] == wybrana_data].to_dict("records")))
                 eur_d, usd_d = wiersz_d["EUR"], wiersz_d["USD"]
 
                 roznica_eur = (kwota_pln / ost_eur) - (kwota_pln / eur_d)
