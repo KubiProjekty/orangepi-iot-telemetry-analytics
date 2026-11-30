@@ -613,24 +613,28 @@ elif zakladka == "📡 Eter Radiowy 433 MHz":
     w1, w2 = st.columns(2)
     with w1:
         with st.container(border=True):
-            st.subheader("🌡️ Fuzja 1: Temperatura (Antena 433 MHz vs API)")
+            st.subheader("🌡️ Fuzja 1: Stacje pogodowe (kolorami) vs API")
             fig_por = go.Figure()
-            if len(czujniki_temp) > 0:
-                fig_por.add_trace(go.Scatter(x=czujniki_temp["Data"], y=czujniki_temp["Temperatura_C"], mode="lines+markers", name="Antena RTL-SDR (Nexus-TH)", line=dict(color="#7C3AED", width=3), marker=dict(size=7)))
+            kolory_stacji = ["#7C3AED", "#2563EB", "#D97706", "#059669", "#DB2777", "#0891B2"]
+            for idx, (model_stacji, grupa) in enumerate(czujniki_temp.groupby("Model")):
+                grupa_s = grupa.sort_values("Data")
+                fig_por.add_trace(go.Scatter(x=grupa_s["Data"], y=grupa_s["Temperatura_C"], mode="lines+markers", name=f"📡 {model_stacji}", line=dict(color=kolory_stacji[idx % len(kolory_stacji)], width=2.5), marker=dict(size=6)))
             if len(minsk_api) > 0:
-                fig_por.add_trace(go.Scatter(x=minsk_api["Data"], y=minsk_api["Temp_C"], mode="lines+markers", name="API Open-Meteo (Mińsk Maz.)", line=dict(color="#DC2626", width=2.5, dash="dash"), marker=dict(size=6)))
-            fig_por.update_layout(height=350, yaxis_title="Temperatura [°C]", legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+                fig_por.add_trace(go.Scatter(x=minsk_api["Data"], y=minsk_api["Temp_C"], mode="lines+markers", name="🌐 API Open-Meteo (Mińsk Maz.)", line=dict(color="#DC2626", width=3, dash="dash"), marker=dict(size=6)))
+            fig_por.update_layout(height=360, yaxis_title="Temperatura [°C]", legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
             st.plotly_chart(fig_por, use_container_width=True)
 
     with w2:
         with st.container(border=True):
             st.subheader("💧 Fuzja 2: Wilgotność (Antena 433 MHz vs API)")
             fig_wilg = go.Figure()
-            if len(czujniki_temp.dropna(subset=["Wilgotnosc_proc"])) > 0:
-                fig_wilg.add_trace(go.Scatter(x=czujniki_temp["Data"], y=czujniki_temp["Wilgotnosc_proc"], mode="lines+markers", name="Antena RTL-SDR (Nexus-TH)", line=dict(color="#2563EB", width=3), marker=dict(size=7)))
+            wilg_df = czujniki_temp.dropna(subset=["Wilgotnosc_proc"])
+            for idx, (model_w, grupa_w) in enumerate(wilg_df.groupby("Model")):
+                grupa_ws = grupa_w.sort_values("Data")
+                fig_wilg.add_trace(go.Scatter(x=grupa_ws["Data"], y=grupa_ws["Wilgotnosc_proc"], mode="lines+markers", name=f"📡 {model_w}", line=dict(color=kolory_stacji[idx % len(kolory_stacji)], width=2.5), marker=dict(size=6)))
             if len(minsk_api) > 0 and "Wilgotnosc_proc" in minsk_api.columns:
-                fig_wilg.add_trace(go.Scatter(x=minsk_api["Data"], y=minsk_api["Wilgotnosc_proc"], mode="lines+markers", name="API Open-Meteo (Mińsk Maz.)", line=dict(color="#059669", width=2.5, dash="dash"), marker=dict(size=6)))
-            fig_wilg.update_layout(height=350, yaxis_title="Wilgotność [%]", legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+                fig_wilg.add_trace(go.Scatter(x=minsk_api["Data"], y=minsk_api["Wilgotnosc_proc"], mode="lines+markers", name="🌐 API Open-Meteo (Mińsk Maz.)", line=dict(color="#059669", width=3, dash="dash"), marker=dict(size=6)))
+            fig_wilg.update_layout(height=360, yaxis_title="Wilgotność [%]", legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
             st.plotly_chart(fig_wilg, use_container_width=True)
 
     b1, b2 = st.columns([1, 1.8])
@@ -652,13 +656,25 @@ elif zakladka == "📡 Eter Radiowy 433 MHz":
             tab_sdr["Bateria_Wysw"] = tab_sdr["Bateria_OK"].astype(str).replace({"1": "🔋 OK", "1.0": "🔋 OK", "0": "🪫 Słaba", "0.0": "🪫 Słaba", "": "—", "nan": "—", "None": "—"})
             st.dataframe(tab_sdr[["Data", "Model", "ID_Urzadzenia", "Kanal", "Temperatura_Wysw", "Wilgotnosc_Wysw", "Bateria_Wysw"]], use_container_width=True, hide_index=True, height=360, column_config={"Data": st.column_config.DatetimeColumn("Czas odbioru", format="DD.MM.YYYY HH:mm:ss"), "Model": st.column_config.TextColumn("Typ urządzenia"), "ID_Urzadzenia": st.column_config.TextColumn("ID nadajnika"), "Kanal": st.column_config.TextColumn("Kanał"), "Temperatura_Wysw": st.column_config.TextColumn("Temperatura"), "Wilgotnosc_Wysw": st.column_config.TextColumn("Wilgotność"), "Bateria_Wysw": st.column_config.TextColumn("Bateria")})
 
-    with st.container(border=True):
-        st.subheader("⏱️ Puls pasma 433.92 MHz – oś czasu odebranych transmisji")
-        fig_pulse = px.scatter(
-            sdr_f.sort_values("Data"), x="Data", y="Model", color="Model",
-            hover_data=["ID_Urzadzenia", "Temperatura_C", "Wilgotnosc_proc"],
-            labels={"Data": "Dokładny czas transmisji", "Model": "Urządzenie radiowe"}
-        )
-        fig_pulse.update_traces(marker=dict(size=10, symbol="diamond"))
-        fig_pulse.update_layout(height=260, showlegend=False)
-        st.plotly_chart(fig_pulse, use_container_width=True)
+    p1, p2 = st.columns([1.4, 1])
+    with p1:
+        with st.container(border=True):
+            st.subheader("⏱️ Puls pasma 433.92 MHz – oś czasu transmisji")
+            fig_pulse = px.scatter(sdr_f.sort_values("Data"), x="Data", y="Model", color="Model", hover_data=["ID_Urzadzenia", "Temperatura_C", "Wilgotnosc_proc"], labels={"Data": "Czas transmisji", "Model": "Urządzenie"})
+            fig_pulse.update_traces(marker=dict(size=9, symbol="diamond"))
+            fig_pulse.update_layout(height=300, showlegend=False)
+            st.plotly_chart(fig_pulse, use_container_width=True)
+
+    with p2:
+        with st.container(border=True):
+            st.subheader("🚗 Radar parkingu (Czujniki opon TPMS)")
+            tpms_modele = ["Toyota", "Hyundai-VDO", "Schrader", "Schrader-EGS3MA4", "Schrader-SMD3MA4", "Citroen", "Renault", "Abarth-124Spider", "Truck"]
+            tpms_df = sdr_f[sdr_f["Model"].isin(tpms_modele)].copy()
+            if len(tpms_df) > 0:
+                tpms_df["Godzina"] = tpms_df["Data"].dt.floor("15min")
+                tpms_ruch = tpms_df.groupby(["Godzina", "Model"]).size().reset_index(name="Sygnaly")
+                fig_tpms = px.bar(tpms_ruch, x="Godzina", y="Sygnaly", color="Model", labels={"Godzina": "Czas (co 15 min)", "Sygnaly": "Sygnały z opon"})
+                fig_tpms.update_layout(height=300, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+                st.plotly_chart(fig_tpms, use_container_width=True)
+            else:
+                st.info("Brak sygnałów TPMS w wybranym oknie czasu.")
