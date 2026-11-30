@@ -678,8 +678,8 @@ elif zakladka == "📡 Eter Radiowy 433 MHz":
             tpms_df = sdr_f[sdr_f["Model"].isin(tpms_modele)].copy()
             if len(tpms_df) > 0:
                 tpms_df["Godzina"] = tpms_df["Data"].dt.floor("15min")
-                tpms_ruch = tpms_df.groupby(["Godzina", "Model"]).size().reset_index(name="Sygnaly")
-                fig_tpms = px.bar(tpms_ruch, x="Godzina", y="Sygnaly", color="Model", labels={"Godzina": "Czas (co 15 min)", "Sygnaly": "Sygnały z opon"})
+                tpms_ruch = tpms_df.groupby(["Godzina", "Model"])["ID_Urzadzenia"].nunique().reset_index(name="Sygnaly")
+                fig_tpms = px.bar(tpms_ruch, x="Godzina", y="Sygnaly", color="Model", labels={"Godzina": "Czas (co 15 min)", "Sygnaly": "Unikalne czujniki aut"})
                 fig_tpms.update_layout(height=300, legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
                 st.plotly_chart(fig_tpms, use_container_width=True)
             else:
