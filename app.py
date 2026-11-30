@@ -58,7 +58,7 @@ div[role='radiogroup'] label p {
 """, unsafe_allow_html=True)
 zakladka = st.radio(
     "Wybierz moduł:",
-    ["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi", "💱 Kursy Walut NBP", "📡 Eter Radiowy 433 MHz", "🛰️ Radar SDR 1090 MHz vs API"],
+    ["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi", "💱 Kursy Walut NBP", "📡 Eter Radiowy 433 MHz", "🛰️ Radar SDR 1090 MHz vs API", "📺 Radar LIVE (1s)"],
     horizontal=True,
     label_visibility="collapsed"
 )
@@ -771,3 +771,9 @@ elif zakladka == "🛰️ Radar SDR 1090 MHz vs API":
             )
         else:
             st.info("Przełącz płytkę na tryb1090, aby zobaczyć odczyty z anteny.")
+
+elif zakladka == "📺 Radar LIVE (1s)":
+    st.subheader("📺 Prywatny Radar Lotniczy LIVE (odświeżanie co 1 sekundę prosto z anteny RTL-SDR)")
+    domyslny_tunel = "https://" + "://trycloudflare.com" + "/gmap.html"
+    adres_live = st.text_input("Adres tunelu HTTPS (Cloudflare Tunnel):", value=domyslny_tunel)
+    st.components.v1.iframe(adres_live, height=780, scrolling=True)
