@@ -707,35 +707,67 @@ elif zakladka == "🛰️ Radar SDR 1090 MHz vs API":
             best_rssi = pd.to_numeric(s_ant["RSSI"], errors="coerce").max() if len(s_ant) > 0 else None
             st.metric("📶 Najsilniejszy sygnał", f"{best_rssi:.1f} dBFS" if pd.notna(best_rssi) else "Brak", delta="Tuner RTL2832U / R828D", delta_color="off")
 
-    m1, m2 = st.columns([1.5, 1])
-    with m1:
-        with st.container(border=True):
-            st.subheader("🗺️ Mapa nieba nad Mińskiem Mazowieckim: Antena SDR vs Internet")
-            punkty = []
-            ant_gps = s_ant.dropna(subset=["Szerokosc", "Dlugosc"]).copy()
-            if len(ant_gps) > 0:
-                ant_gps["Zrodlo"] = "📡 Antena RTL-SDR (1090 MHz)"
-                punkty.append(ant_gps[["Data", "Lot", "Szerokosc", "Dlugosc", "Wysokosc_m", "Predkosc_kmh", "Dystans_km", "Zrodlo"]])
-            net_gps = s_net.dropna(subset=["Szerokosc", "Dlugosc"]).copy()
-            if len(net_gps) > 0:
-                net_gps["Zrodlo"] = "🌐 Internet (OpenSky API)"
-                punkty.append(net_gps[["Data", "Lot", "Szerokosc", "Dlugosc", "Wysokosc_m", "Predkosc_kmh", "Dystans_km", "Zrodlo"]])
-            if len(punkty) > 0:
-                df_mapa_m = pd.concat(punkty, ignore_index=True)
-                df_mapa_m["Szerokosc"] = pd.to_numeric(df_mapa_m["Szerokosc"], errors="coerce")
-                df_mapa_m["Dlugosc"] = pd.to_numeric(df_mapa_m["Dlugosc"], errors="coerce")
-                df_mapa_m = df_mapa_m.dropna(subset=["Szerokosc", "Dlugosc"])
-                fig_m = px.scatter_map(df_mapa_m, lat="Szerokosc", lon="Dlugosc", color="Zrodlo", hover_name="Lot", hover_data=["Wysokosc_m", "Predkosc_kmh", "Dystans_km"], color_discrete_map={"📡 Antena RTL-SDR (1090 MHz)": "#7C3AED", "🌐 Internet (OpenSky API)": "#2563EB"}, zoom=7.5, center={"lat": 52.18, "lon": 21.57}, map_style="open-street-map")
-                fig_m.update_traces(marker=dict(size=10))
-                fig_m.update_layout(height=400, margin=dict(l=0, r=0, t=0, b=0), legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1))
-                st.plotly_chart(fig_m, use_container_width=True)
-            else:
-                st.info("Oczekiwanie na pierwsze pozycje GPS z samolotów...")
+    with st.container(border=True):
+        st.subheader("🗺️ Mapa nieba nad Mińskiem Mazowieckim: Antena RTL-SDR (1090 MHz) vs Internet (OpenSky API)")
+        punkty = [pd.DataFrame([{"Data": "", "Lot": "🏠 BAZA: Mińsk Mazowiecki (Dipol SDR)", "Szerokosc": 52.18, "Dlugosc": 21.57, "Wysokosc_m": 0, "Predkosc_kmh": 0, "Dystans_km": 0, "Zrodlo": "🏠 Stacja Naziemna (Mińsk Maz.)"}])]
+        ant_gps = s_ant.dropna(subset=["Szerokosc", "Dlugosc"]).copy()
+        if len(ant_gps) > 0:
+            ant_gps["Zrodlo"] = "📡 Antena RTL-SDR (1090 MHz)"
+            punkty.append(ant_gps[["Data", "Lot", "Szerokosc", "Dlugosc", "Wysokosc_m", "Predkosc_kmh", "Dystans_km", "Zrodlo"]])
+        net_gps = s_net.dropna(subset=["Szerokosc", "Dlugosc"]).copy()
+        if len(net_gps) > 0:
+            net_gps["Zrodlo"] = "🌐 Internet (OpenSky API)"
+            punkty.append(net_gps[["Data", "Lot", "Szerokosc", "Dlugosc", "Wysokosc_m", "Predkosc_kmh", "Dystans_km", "Zrodlo"]])
 
-    with m2:
-        with st.container(border=True):
-            st.subheader("📡 Samoloty odebrane bezpośrednio przez dipol")
-            if len(s_ant) > 0:
-                st.dataframe(s_ant.sort_values("Data", ascending=False).head(25), use_container_width=True, hide_index=True, height=400)
-            else:
-                st.info("Przełącz płytkę na tryb1090, aby zobaczyć odczyty z anteny.")
+        df_mapa_m = pd.concat(punkty, ignore_index=True)
+        df_mapa_m["Szerokosc"] = pd.to_numeric(df_mapa_m["Szerokosc"], errors="coerce")
+        df_mapa_m["Dlugosc"] = pd.to_numeric(df_mapa_m["Dlugosc"], errors="coerce")
+        df_mapa_m = df_mapa_m.dropna(subset=["Szerokosc", "Dlugosc"])
+
+        fig_m = px.scatter_map(
+            df_mapa_m, lat="Szerokosc", lon="Dlugosc", color="Zrodlo",
+            hover_name="Lot",
+            custom_data=["Zrodlo", "Wysokosc_m", "Predkosc_kmh", "Dystans_km", "Data"],
+            color_discrete_map={
+                "📡 Antena RTL-SDR (1090 MHz)": "#7C3AED",
+                "🌐 Internet (OpenSky API)": "#2563EB",
+                "🏠 Stacja Naziemna (Mińsk Maz.)": "#DC2626"
+            },
+            zoom=7.2, center={"lat": 52.18, "lon": 21.57}, map_style="open-street-map"
+        )
+        fig_m.update_traces(
+            marker=dict(size=15),
+            hovertemplate="<b style='font-size:16px'>✈️ %{hovertext}</b><br><span style='font-size:14px'>Źródło: <b>%{customdata[0]}</b><br>Wysokość: <b>%{customdata[1]} m</b><br>Prędkość: <b>%{customdata[2]} km/h</b><br>Odległość od Mińska: <b>%{customdata[3]} km</b><br>Czas: %{customdata[4]}</span><extra></extra>"
+        )
+        fig_m.update_layout(
+            height=720, margin=dict(l=0, r=0, t=0, b=0),
+            hoverlabel=dict(bgcolor="white", font_size=14, font_family="sans-serif"),
+            legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1, font=dict(size=14))
+        )
+        st.plotly_chart(fig_m, use_container_width=True)
+
+    with st.container(border=True):
+        st.subheader("📋 Dziennik lotów odebranych bezpośrednio przez antenę RTL-SDR (1090 MHz)")
+        if len(s_ant) > 0:
+            tab_1090 = s_ant.sort_values("Data", ascending=False).head(50).copy()
+            tab_1090["Wys_W"] = pd.to_numeric(tab_1090["Wysokosc_m"], errors="coerce").apply(lambda x: f"{x:,.0f} m".replace(",", " ") if pd.notna(x) else "—")
+            tab_1090["Pr_W"] = pd.to_numeric(tab_1090["Predkosc_kmh"], errors="coerce").apply(lambda x: f"{x:.0f} km/h" if pd.notna(x) else "—")
+            tab_1090["Dys_W"] = pd.to_numeric(tab_1090["Dystans_km"], errors="coerce").apply(lambda x: f"{x:.1f} km" if pd.notna(x) else "—")
+            tab_1090["Sig_W"] = pd.to_numeric(tab_1090["RSSI"], errors="coerce").apply(lambda x: f"{x:.1f} dBFS" if pd.notna(x) else "—")
+            tab_1090["GPS_Status"] = tab_1090.apply(lambda r: "📍 Pozycja GPS" if pd.notna(pd.to_numeric(r["Szerokosc"], errors="coerce")) else "📡 Sygnał bez GPS", axis=1)
+            st.dataframe(
+                tab_1090[["Data", "Lot", "ICAO", "GPS_Status", "Wys_W", "Pr_W", "Dys_W", "Sig_W"]],
+                use_container_width=True, hide_index=True, height=380,
+                column_config={
+                    "Data": st.column_config.DatetimeColumn("Czas odbioru", format="DD.MM.YYYY HH:mm:ss"),
+                    "Lot": st.column_config.TextColumn("Numer rejsu"),
+                    "ICAO": st.column_config.TextColumn("Kod transpondera"),
+                    "GPS_Status": st.column_config.TextColumn("Status ramki"),
+                    "Wys_W": st.column_config.TextColumn("Wysokość"),
+                    "Pr_W": st.column_config.TextColumn("Prędkość"),
+                    "Dys_W": st.column_config.TextColumn("Dystans od bazy"),
+                    "Sig_W": st.column_config.TextColumn("Siła sygnału")
+                }
+            )
+        else:
+            st.info("Przełącz płytkę na tryb1090, aby zobaczyć odczyty z anteny.")
