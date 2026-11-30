@@ -481,7 +481,7 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
                 "Temp_CPU_C": st.column_config.ProgressColumn("Temp. CPU [°C]", format="%.1f °C", min_value=20, max_value=80),
                 "RAM_Uzyty_MB": st.column_config.ProgressColumn("RAM użyty [MB]", format="%.0f MB", min_value=0, max_value=1024),
                 "RAM_Wolny_MB": st.column_config.NumberColumn("RAM wolny [MB]", format="%.0f MB"),
-                "Pendrive_Zajete_GB": st.column_config.ProgressColumn("Zajęte USB [GB]", format="%.2f GB", min_value=0, max_value=15), "Pendrive_Wolne_GB": st.column_config.NumberColumn("Wolne USB [GB]", format="%.2f GB")
+                "Pendrive_Zajete_GB": st.column_config.ProgressColumn("Zajęte USB [GB]", format="%.2f GB", min_value=0, max_value=int(poj_usb)), "Pendrive_Wolne_GB": st.column_config.NumberColumn("Wolne USB [GB]", format="%.2f GB")
             })
 
 
