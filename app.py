@@ -647,7 +647,7 @@ elif zakladka == "📡 Eter Radiowy 433 MHz":
     with b1:
         with st.container(border=True):
             st.subheader("📊 Aktywność w eterze 433 MHz")
-            rozklad_sdr = sdr_f.assign(Okno=sdr_f["Data"].dt.floor("5min")).drop_duplicates(subset=["Model", "ID_Urzadzenia", "Okno"])["Model"].value_counts().reset_index()
+            rozklad_sdr = sdr_f.assign(Okno=sdr_f["Data"].dt.floor("5min")).drop_duplicates(subset=["Model", "Okno"])["Model"].value_counts().reset_index()
             rozklad_sdr.columns = ["Model", "Liczba_Ramek"]
             fig_bar_sdr = px.bar(rozklad_sdr, x="Model", y="Liczba_Ramek", color="Model", text_auto=True)
             fig_bar_sdr.update_layout(height=360, showlegend=False, yaxis_title="Odebrane pakiety")
