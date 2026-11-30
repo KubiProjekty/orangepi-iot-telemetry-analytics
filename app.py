@@ -343,6 +343,7 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
 
 elif zakladka == "🖥️ Telemetria Orange Pi":
     wezel = st.radio("Wybierz serwer brzegowy (Edge Node):", ["🟢 Węzeł 1: orangepipcplus (API & Harmonogramy)", "🟣 Węzeł 2: orangepi-sdr (Odbiornik Radiowy RTL-SDR)"], horizontal=True)
+    poj_usb = 58.0 if "Węzeł 2" in wezel else 15.0
     if "Węzeł 2" in wezel:
         df_zdrowie_c = df_zdrowie_sdr_c.copy()
     if len(df_zdrowie_c) > 0:
@@ -351,7 +352,7 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
         akt_cpu = df_z['Temp_CPU_C'].dropna().iloc[-1]
         pop_cpu = df_z['Temp_CPU_C'].dropna().iloc[-2] if len(df_z['Temp_CPU_C'].dropna()) > 1 else akt_cpu
         akt_ram = df_z['RAM_Uzyty_MB'].dropna().iloc[-1] if 'RAM_Uzyty_MB' in df_z.columns else 0
-        zajete_usb = max(0.0, round(15.0 - df_z['Pendrive_Wolne_GB'].dropna().iloc[-1], 2)) if 'Pendrive_Wolne_GB' in df_z.columns else 0
+        zajete_usb = max(0.0, round(poj_usb - df_z['Pendrive_Wolne_GB'].dropna().iloc[-1], 2)) if 'Pendrive_Wolne_GB' in df_z.columns else 0
 
         if akt_cpu < 55.0:
             st.success(f"🟢 STATUS SERWERA: ONLINE | Praca stabilna ({akt_cpu:.1f}°C) | Ostatni odczyt: {df_z['Data'].iloc[-1].strftime('%d.%m.%Y %H:%M')}")
@@ -404,7 +405,7 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
                 fig_g_usb = go.Figure(go.Indicator(
                     mode="gauge+number", value=zajete_usb,
                     number={'suffix': " GB", 'valueformat': '.2f', 'font': {'size': 36}},
-                    title={'text': "💽 Zajęte miejsce USB (z 15 GB)", 'font': {'size': 18}},
+                    title={'text': "💽 Zajęte miejsce USB (z {poj_usb:.0f} GB)", 'font': {'size': 18}},
                     gauge={
                         'axis': {'range': list((0, 15))},
                         'bar': {'color': "#7C3AED"},
@@ -474,7 +475,7 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
             st.subheader("📋 Logi diagnostyczne serwera (ostatnie odczyty)")
             tab_z = df_zdrowie_c.sort_values("Data", ascending=False).head(25).copy()
             if 'Pendrive_Wolne_GB' in tab_z.columns:
-                tab_z['Pendrive_Zajete_GB'] = (15.0 - tab_z['Pendrive_Wolne_GB']).clip(lower=0)
+                tab_z['Pendrive_Zajete_GB'] = (poj_usb - tab_z['Pendrive_Wolne_GB']).clip(lower=0)
             st.dataframe(tab_z, use_container_width=True, hide_index=True, column_config={
                 "Data": st.column_config.DatetimeColumn("Data i godzina", format="DD.MM.YYYY HH:mm"),
                 "Temp_CPU_C": st.column_config.ProgressColumn("Temp. CPU [°C]", format="%.1f °C", min_value=20, max_value=80),
