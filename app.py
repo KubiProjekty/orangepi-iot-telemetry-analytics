@@ -407,12 +407,12 @@ elif zakladka == "🖥️ Telemetria Orange Pi":
                     number={'suffix': " GB", 'valueformat': '.2f', 'font': {'size': 36}},
                     title={'text': "💽 Zajęte miejsce USB (z {poj_usb:.0f} GB)", 'font': {'size': 18}},
                     gauge={
-                        'axis': {'range': list((0, 15))},
+                        'axis': {'range': list((0, poj_usb))},
                         'bar': {'color': "#7C3AED"},
                         'steps': [
-                            {'range': list((0, 10)), 'color': "#DCFCE7"},
-                            {'range': list((10, 13)), 'color': "#FEF3C7"},
-                            {'range': list((13, 15)), 'color': "#FEE2E2"}
+                            {'range': list((0, poj_usb*0.65)), 'color': "#DCFCE7"},
+                            {'range': list((poj_usb*0.65, poj_usb*0.85)), 'color': "#FEF3C7"},
+                            {'range': list((poj_usb*0.85, poj_usb)), 'color': "#FEE2E2"}
                         ]
                     }
                 ))
