@@ -586,7 +586,7 @@ elif zakladka == "📡 Eter Radiowy 433 MHz":
     sdr_f = df_sdr_c[df_sdr_c["Model"].isin(wybrane_modele)].copy() if len(df_sdr_c) > 0 else df_sdr[df_sdr["Model"].isin(wybrane_modele)].copy()
     sdr_f["Temperatura_C"] = pd.to_numeric(sdr_f["Temperatura_C"], errors="coerce")
     sdr_f["Wilgotnosc_proc"] = pd.to_numeric(sdr_f["Wilgotnosc_proc"], errors="coerce")
-    tpms_lista = ["Toyota", "Hyundai-VDO", "Schrader", "Schrader-EGS3MA4", "Schrader-SMD3MA4", "Citroen", "Renault", "Abarth-124Spider", "Truck"]; czujniki_temp = sdr_f[(~sdr_f["Model"].isin(tpms_lista)) & (sdr_f["Temperatura_C"] >= -35) & (sdr_f["Temperatura_C"] <= 55)].sort_values("Data")
+    tpms_lista = ["Toyota", "Hyundai-VDO", "Schrader", "Schrader-EGS3MA4", "Schrader-SMD3MA4", "Citroen", "Renault", "Abarth-124Spider", "Truck", "Ford", "Renault-0435R"]; czujniki_temp = sdr_f[(~sdr_f["Model"].isin(tpms_lista)) & (sdr_f["Temperatura_C"] >= -35) & (sdr_f["Temperatura_C"] <= 55)].sort_values("Data")
     minsk_api = df_pogoda_c[df_pogoda_c["Miasto"] == "Minsk Mazowiecki"].sort_values("Data")
 
     ost_t_sdr = czujniki_temp["Temperatura_C"].iloc[-1] if len(czujniki_temp) > 0 else None
@@ -668,7 +668,7 @@ elif zakladka == "📡 Eter Radiowy 433 MHz":
     with p2:
         with st.container(border=True):
             st.subheader("🚗 Radar parkingu (Czujniki opon TPMS)")
-            tpms_modele = ["Toyota", "Hyundai-VDO", "Schrader", "Schrader-EGS3MA4", "Schrader-SMD3MA4", "Citroen", "Renault", "Abarth-124Spider", "Truck"]
+            tpms_modele = ["Toyota", "Hyundai-VDO", "Schrader", "Schrader-EGS3MA4", "Schrader-SMD3MA4", "Citroen", "Renault", "Abarth-124Spider", "Truck", "Ford", "Renault-0435R"]
             tpms_df = sdr_f[sdr_f["Model"].isin(tpms_modele)].copy()
             if len(tpms_df) > 0:
                 tpms_df["Godzina"] = tpms_df["Data"].dt.floor("15min")
