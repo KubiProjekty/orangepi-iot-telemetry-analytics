@@ -343,7 +343,7 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
 
 elif zakladka == "🖥️ Telemetria Orange Pi":
     wezel = st.radio("Wybierz serwer brzegowy (Edge Node):", ["🟢 Węzeł 1: orangepipcplus (API & Harmonogramy)", "🟣 Węzeł 2: orangepi-sdr (Odbiornik Radiowy RTL-SDR)"], horizontal=True)
-    poj_usb = 58.0 if "Węzeł 2" in wezel else 15.0
+    poj_usb = float(116) if "Węzeł 2" in wezel else 15.0
     if "Węzeł 2" in wezel:
         df_zdrowie_c = df_zdrowie_sdr_c.copy()
     if len(df_zdrowie_c) > 0:
