@@ -23,7 +23,7 @@ def wczytaj_dane():
     waluty = pd.read_csv(base_url + "historia_walut.csv")
     sdr = pd.read_csv(base_url + "historia_sdr_433.csv")
     for df in [loty, pogoda, smog, zdrowie, waluty, sdr]:
-        df['Data'] = pd.to_datetime(df['Data'])
+        df['Data'] = pd.to_datetime(df['Data'], format='mixed', errors='coerce'); df.dropna(subset=['Data'], inplace=True)
         if 'Miasto' in df.columns:
             df['Miasto'] = df['Miasto'].astype(str).str.replace('_', ' ')
     return loty[loty['Predkosc_kmh'] <= 1200].copy(), pogoda, smog, zdrowie, waluty, sdr
