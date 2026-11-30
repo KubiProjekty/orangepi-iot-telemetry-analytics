@@ -24,13 +24,14 @@ def wczytaj_dane():
     sdr = pd.read_csv(base_url + "historia_sdr_433.csv")
     sdr1090 = pd.read_csv(base_url + "historia_sdr_1090.csv")
     minsk_loty = pd.read_csv(base_url + "historia_minsk_api_loty.csv")
-    for df in [loty, pogoda, smog, zdrowie, waluty, sdr, sdr1090, minsk_loty]:
+    zdrowie_sdr = pd.read_csv(base_url + "historia_zdrowia_sdr.csv")
+    for df in [loty, pogoda, smog, zdrowie, waluty, sdr, sdr1090, minsk_loty, zdrowie_sdr]:
         df['Data'] = pd.to_datetime(df['Data'], format='mixed', errors='coerce'); df.dropna(subset=['Data'], inplace=True)
         if 'Miasto' in df.columns:
             df['Miasto'] = df['Miasto'].astype(str).str.replace('_', ' ')
-    return loty[loty['Predkosc_kmh'] <= 1200].copy(), pogoda, smog, zdrowie, waluty, sdr, sdr1090, minsk_loty
+    return loty[loty['Predkosc_kmh'] <= 1200].copy(), pogoda, smog, zdrowie, waluty, sdr, sdr1090, minsk_loty, zdrowie_sdr
 
-df_loty, df_pogoda, df_smog, df_zdrowie, df_waluty, df_sdr, df_sdr1090, df_minsk_loty = wczytaj_dane()
+df_loty, df_pogoda, df_smog, df_zdrowie, df_waluty, df_sdr, df_sdr1090, df_minsk_loty, df_zdrowie_sdr = wczytaj_dane()
 
 st.markdown("""
 <style>
@@ -73,7 +74,7 @@ def filtruj_czas(df):
     godz = {"Ostatnie 3 godziny": 3, "Ostatnie 12 godzin": 12, "Ostatnie 24 godziny": 24, "Ostatnie 3 dni": 72}[zakres]
     return df[df['Data'] >= df['Data'].max() - pd.Timedelta(hours=godz)]
 
-df_loty_c, df_pogoda_c, df_smog_c, df_zdrowie_c, df_waluty_c, df_sdr_c, df_sdr1090_c, df_minsk_loty_c = filtruj_czas(df_loty), filtruj_czas(df_pogoda), filtruj_czas(df_smog), filtruj_czas(df_zdrowie), filtruj_czas(df_waluty), filtruj_czas(df_sdr), filtruj_czas(df_sdr1090), filtruj_czas(df_minsk_loty)
+df_loty_c, df_pogoda_c, df_smog_c, df_zdrowie_c, df_waluty_c, df_sdr_c, df_sdr1090_c, df_minsk_loty_c, df_zdrowie_sdr_c = filtruj_czas(df_loty), filtruj_czas(df_pogoda), filtruj_czas(df_smog), filtruj_czas(df_zdrowie), filtruj_czas(df_waluty), filtruj_czas(df_sdr), filtruj_czas(df_sdr1090), filtruj_czas(df_minsk_loty), filtruj_czas(df_zdrowie_sdr)
 
 if zakladka == "✈️ Radar Lotniczy":
     st.sidebar.divider()
@@ -341,6 +342,9 @@ elif zakladka == "🌫️ Pogoda & Smog (3 Miasta)":
         st.plotly_chart(fig_cis, use_container_width=True)
 
 elif zakladka == "🖥️ Telemetria Orange Pi":
+    wezel = st.radio("Wybierz serwer brzegowy (Edge Node):", ["🟢 Węzeł 1: orangepipcplus (API & Harmonogramy)", "🟣 Węzeł 2: orangepi-sdr (Odbiornik Radiowy RTL-SDR)"], horizontal=True)
+    if "Węzeł 2" in wezel:
+        df_zdrowie_c = df_zdrowie_sdr_c.copy()
     if len(df_zdrowie_c) > 0:
         df_z = df_zdrowie_c.sort_values("Data").set_index("Data").resample("1h").mean(numeric_only=True).reset_index()
         df_z['Trend_CPU'] = df_z['Temp_CPU_C'].rolling(window=5, min_periods=1).mean()
