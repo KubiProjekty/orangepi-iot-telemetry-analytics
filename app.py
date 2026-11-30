@@ -621,10 +621,10 @@ elif zakladka == "📡 Eter Radiowy 433 MHz":
             fig_por = go.Figure()
             kolory_stacji = ["#7C3AED", "#2563EB", "#D97706", "#059669", "#DB2777", "#0891B2"]
             for idx, (model_stacji, grupa) in enumerate(czujniki_temp.groupby("Model")):
-                grupa_s = grupa.sort_values("Data")
+                grupa_s = grupa.set_index("Data")["Temperatura_C"].resample("5min").mean().dropna().reset_index()
                 fig_por.add_trace(go.Scatter(x=grupa_s["Data"], y=grupa_s["Temperatura_C"], mode="lines+markers", name=f"📡 {model_stacji}", line=dict(color=kolory_stacji[idx % len(kolory_stacji)], width=2.5), marker=dict(size=6)))
             if len(minsk_api) > 0:
-                fig_por.add_trace(go.Scatter(x=minsk_api["Data"], y=minsk_api["Temp_C"], mode="lines+markers", name="🌐 API Open-Meteo", line=dict(color="#DC2626", width=3, dash="dash"), marker=dict(size=6)))
+                fig_por.add_trace(go.Scatter(x=minsk_api["Data"], y=minsk_api["Temp_C"], mode="lines+markers", name="🌐 API Open-Meteo", line=dict(color="#DC2626", width=4, dash="dash"), marker=dict(size=9, symbol="diamond")))
             fig_por.update_layout(height=360, yaxis_title="Temperatura [°C]", legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
             st.plotly_chart(fig_por, use_container_width=True)
 
