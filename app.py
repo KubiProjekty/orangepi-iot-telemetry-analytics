@@ -725,7 +725,7 @@ elif zakladka == "🛰️ Radar SDR 1090 MHz vs API":
                 df_mapa_m["Szerokosc"] = pd.to_numeric(df_mapa_m["Szerokosc"], errors="coerce")
                 df_mapa_m["Dlugosc"] = pd.to_numeric(df_mapa_m["Dlugosc"], errors="coerce")
                 df_mapa_m = df_mapa_m.dropna(subset=["Szerokosc", "Dlugosc"])
-                fig_m = px.scatter_mapbox(df_mapa_m, lat="Szerokosc", lon="Dlugosc", color="Zrodlo", hover_name="Lot", hover_data=["Wysokosc_m", "Predkosc_kmh", "Dystans_km"], color_discrete_map={"📡 Antena RTL-SDR (1090 MHz)": "#7C3AED", "🌐 Internet (OpenSky API)": "#2563EB"}, zoom=7.5, center={"lat": 52.18, "lon": 21.57}, mapbox_style="open-street-map")
+                fig_m = px.scatter_map(df_mapa_m, lat="Szerokosc", lon="Dlugosc", color="Zrodlo", hover_name="Lot", hover_data=["Wysokosc_m", "Predkosc_kmh", "Dystans_km"], color_discrete_map={"📡 Antena RTL-SDR (1090 MHz)": "#7C3AED", "🌐 Internet (OpenSky API)": "#2563EB"}, zoom=7.5, center={"lat": 52.18, "lon": 21.57}, map_style="open-street-map")
                 fig_m.update_traces(marker=dict(size=10))
                 fig_m.update_layout(height=400, margin=dict(l=0, r=0, t=0, b=0), legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1))
                 st.plotly_chart(fig_m, use_container_width=True)
