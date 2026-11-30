@@ -737,11 +737,11 @@ elif zakladka == "🛰️ Radar SDR 1090 MHz vs API":
         )
         fig_m.update_traces(
             marker=dict(size=15),
-            hovertemplate="<b style='font-size:16px'>✈️ %{hovertext}</b><br><span style='font-size:14px'>Źródło: <b>%{customdata[0]}</b><br>Wysokość: <b>%{customdata[1]} m</b><br>Prędkość: <b>%{customdata[2]} km/h</b><br>Odległość od Mińska: <b>%{customdata[3]} km</b><br>Czas: %{customdata[4]}</span><extra></extra>"
+            hovertemplate="<b style='font-size:28px'>✈️ %{hovertext}</b><br><span style='font-size:22px'>Źródło: <b>%{customdata[0]}</b><br>Wysokość: <b>%{customdata[1]} m</b><br>Prędkość: <b>%{customdata[2]} km/h</b><br>Odległość od Mińska: <b>%{customdata[3]} km</b><br>Czas: %{customdata[4]}</span><extra></extra>"
         )
         fig_m.update_layout(
             height=720, margin=dict(l=0, r=0, t=0, b=0),
-            hoverlabel=dict(bgcolor="white", font_size=14, font_family="sans-serif"),
+            hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#1E293B", font_color="#0F172A", font_size=22, font_family="sans-serif"),
             legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1, font=dict(size=14))
         )
         st.plotly_chart(fig_m, use_container_width=True)
