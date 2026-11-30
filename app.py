@@ -22,13 +22,15 @@ def wczytaj_dane():
     zdrowie = pd.read_csv(base_url + "historia_zdrowia.csv")
     waluty = pd.read_csv(base_url + "historia_walut.csv")
     sdr = pd.read_csv(base_url + "historia_sdr_433.csv")
-    for df in [loty, pogoda, smog, zdrowie, waluty, sdr]:
+    sdr1090 = pd.read_csv(base_url + "historia_sdr_1090.csv")
+    minsk_loty = pd.read_csv(base_url + "historia_minsk_api_loty.csv")
+    for df in [loty, pogoda, smog, zdrowie, waluty, sdr, sdr1090, minsk_loty]:
         df['Data'] = pd.to_datetime(df['Data'], format='mixed', errors='coerce'); df.dropna(subset=['Data'], inplace=True)
         if 'Miasto' in df.columns:
             df['Miasto'] = df['Miasto'].astype(str).str.replace('_', ' ')
-    return loty[loty['Predkosc_kmh'] <= 1200].copy(), pogoda, smog, zdrowie, waluty, sdr
+    return loty[loty['Predkosc_kmh'] <= 1200].copy(), pogoda, smog, zdrowie, waluty, sdr, sdr1090, minsk_loty
 
-df_loty, df_pogoda, df_smog, df_zdrowie, df_waluty, df_sdr = wczytaj_dane()
+df_loty, df_pogoda, df_smog, df_zdrowie, df_waluty, df_sdr, df_sdr1090, df_minsk_loty = wczytaj_dane()
 
 st.markdown("""
 <style>
@@ -56,7 +58,7 @@ div[role='radiogroup'] label p {
 """, unsafe_allow_html=True)
 zakladka = st.radio(
     "Wybierz moduł:",
-    ["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi", "💱 Kursy Walut NBP", "📡 Eter Radiowy 433 MHz"],
+    ["✈️ Radar Lotniczy", "🌫️ Pogoda & Smog (3 Miasta)", "🖥️ Telemetria Orange Pi", "💱 Kursy Walut NBP", "📡 Eter Radiowy 433 MHz", "🛰️ Radar SDR 1090 MHz vs API"],
     horizontal=True,
     label_visibility="collapsed"
 )
@@ -71,7 +73,7 @@ def filtruj_czas(df):
     godz = {"Ostatnie 3 godziny": 3, "Ostatnie 12 godzin": 12, "Ostatnie 24 godziny": 24, "Ostatnie 3 dni": 72}[zakres]
     return df[df['Data'] >= df['Data'].max() - pd.Timedelta(hours=godz)]
 
-df_loty_c, df_pogoda_c, df_smog_c, df_zdrowie_c, df_waluty_c, df_sdr_c = filtruj_czas(df_loty), filtruj_czas(df_pogoda), filtruj_czas(df_smog), filtruj_czas(df_zdrowie), filtruj_czas(df_waluty), filtruj_czas(df_sdr)
+df_loty_c, df_pogoda_c, df_smog_c, df_zdrowie_c, df_waluty_c, df_sdr_c, df_sdr1090_c, df_minsk_loty_c = filtruj_czas(df_loty), filtruj_czas(df_pogoda), filtruj_czas(df_smog), filtruj_czas(df_zdrowie), filtruj_czas(df_waluty), filtruj_czas(df_sdr), filtruj_czas(df_sdr1090), filtruj_czas(df_minsk_loty)
 
 if zakladka == "✈️ Radar Lotniczy":
     st.sidebar.divider()
@@ -684,3 +686,56 @@ elif zakladka == "📡 Eter Radiowy 433 MHz":
                 st.plotly_chart(fig_tpms, use_container_width=True)
             else:
                 st.info("Brak sygnałów TPMS w wybranym oknie czasu.")
+
+elif zakladka == "🛰️ Radar SDR 1090 MHz vs API":
+    s_ant = df_sdr1090_c.copy() if len(df_sdr1090_c) > 0 else df_sdr1090.copy()
+    s_net = df_minsk_loty_c.copy() if len(df_minsk_loty_c) > 0 else df_minsk_loty.copy()
+
+    k1, k2, k3, k4 = st.columns(4)
+    with k1:
+        with st.container(border=True):
+            st.metric("📡 Samoloty z anteny (1090 MHz)", s_ant["ICAO"].nunique() if len(s_ant) > 0 else 0, delta=f"Odebrane ramki: {len(s_ant)}", delta_color="off")
+    with k2:
+        with st.container(border=True):
+            st.metric("🌐 Samoloty z internetu (API)", s_net["ICAO"].nunique() if len(s_net) > 0 else 0, delta="Obszar: Mińsk Maz. (~80 km)", delta_color="off")
+    with k3:
+        with st.container(border=True):
+            max_km = pd.to_numeric(s_ant["Dystans_km"], errors="coerce").max() if len(s_ant) > 0 else None
+            st.metric("📏 Maks. zasięg dipola", f"{max_km:.1f} km" if pd.notna(max_km) else "Brak GPS", delta="Od Mińska Mazowieckiego", delta_color="off")
+    with k4:
+        with st.container(border=True):
+            best_rssi = pd.to_numeric(s_ant["RSSI"], errors="coerce").max() if len(s_ant) > 0 else None
+            st.metric("📶 Najsilniejszy sygnał", f"{best_rssi:.1f} dBFS" if pd.notna(best_rssi) else "Brak", delta="Tuner RTL2832U / R828D", delta_color="off")
+
+    m1, m2 = st.columns([1.5, 1])
+    with m1:
+        with st.container(border=True):
+            st.subheader("🗺️ Mapa nieba nad Mińskiem Mazowieckim: Antena SDR vs Internet")
+            punkty = []
+            ant_gps = s_ant.dropna(subset=["Szerokosc", "Dlugosc"]).copy()
+            if len(ant_gps) > 0:
+                ant_gps["Zrodlo"] = "📡 Antena RTL-SDR (1090 MHz)"
+                punkty.append(ant_gps[["Data", "Lot", "Szerokosc", "Dlugosc", "Wysokosc_m", "Predkosc_kmh", "Dystans_km", "Zrodlo"]])
+            net_gps = s_net.dropna(subset=["Szerokosc", "Dlugosc"]).copy()
+            if len(net_gps) > 0:
+                net_gps["Zrodlo"] = "🌐 Internet (OpenSky API)"
+                punkty.append(net_gps[["Data", "Lot", "Szerokosc", "Dlugosc", "Wysokosc_m", "Predkosc_kmh", "Dystans_km", "Zrodlo"]])
+            if len(punkty) > 0:
+                df_mapa_m = pd.concat(punkty, ignore_index=True)
+                df_mapa_m["Szerokosc"] = pd.to_numeric(df_mapa_m["Szerokosc"], errors="coerce")
+                df_mapa_m["Dlugosc"] = pd.to_numeric(df_mapa_m["Dlugosc"], errors="coerce")
+                df_mapa_m = df_mapa_m.dropna(subset=["Szerokosc", "Dlugosc"])
+                fig_m = px.scatter_mapbox(df_mapa_m, lat="Szerokosc", lon="Dlugosc", color="Zrodlo", hover_name="Lot", hover_data=["Wysokosc_m", "Predkosc_kmh", "Dystans_km"], color_discrete_map={"📡 Antena RTL-SDR (1090 MHz)": "#7C3AED", "🌐 Internet (OpenSky API)": "#2563EB"}, zoom=7.5, center={"lat": 52.18, "lon": 21.57}, mapbox_style="open-street-map")
+                fig_m.update_traces(marker=dict(size=10))
+                fig_m.update_layout(height=400, margin=dict(l=0, r=0, t=0, b=0), legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1))
+                st.plotly_chart(fig_m, use_container_width=True)
+            else:
+                st.info("Oczekiwanie na pierwsze pozycje GPS z samolotów...")
+
+    with m2:
+        with st.container(border=True):
+            st.subheader("📡 Samoloty odebrane bezpośrednio przez dipol")
+            if len(s_ant) > 0:
+                st.dataframe(s_ant.sort_values("Data", ascending=False).head(25), use_container_width=True, hide_index=True, height=400)
+            else:
+                st.info("Przełącz płytkę na tryb1090, aby zobaczyć odczyty z anteny.")
