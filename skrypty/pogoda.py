@@ -56,6 +56,16 @@ def pobierz_pogode_imgw(stacja_slug, lat, lon):
     return temp, odcz, wilg, cisn, opad, wiatr, zrodlo
 
 def pobierz_realny_smog(lat, lon):
+    if abs(lat - 50.0647) < 0.05:
+        try:
+            g = ".".join(["api", "gios", "gov", "pl"])
+            r25 = requests.get(f"https://{g}/pjp-api/rest/data/getData/2750", timeout=10).json()
+            r10 = requests.get(f"https://{g}/pjp-api/rest/data/getData/2747", timeout=10).json()
+            v25 = next(x["value"] for x in r25.get("values", []) if x.get("value") is not None)
+            v10 = next(x["value"] for x in r10.get("values", []) if x.get("value") is not None)
+            return round(float(v25), 1), round(float(v10), 1), "GIOS Krakow"
+        except Exception:
+            pass
     for promien in (15, 35):
         try:
             u = f"https://{h_sc}/airrohr/v1/filter/area={lat},{lon},{promien}"
