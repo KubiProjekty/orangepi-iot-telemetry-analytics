@@ -176,9 +176,53 @@ Liczba_Lotow = COUNTROWS(fact_loty)
 
 ---
 
-### Moduł 7: Multi-Node Edge IoT & Odbiornik Radiowy RTL-SDR (`orangepi-sdr`)
+---
 
-Cel: Rozbudowa architektury o drugi niezależny serwer brzegowy Linux odbierający fizyczne sygnały radiowe z powietrza i łączący je z danymi z chmury.
+## Moduł 7: Multi-Node Edge IoT, Dwupasmowe Radio RTL-SDR & Radar LIVE (`orangepi-sdr`)
+**Cel:** Rozbudowa architektury o drugi niezależny serwer brzegowy Linux odbierający na żywo fizyczne sygnały radiowe z powietrza (433 MHz oraz 1090 MHz) i strumieniujący własny radar lotniczy do chmury.
 
-* **Ciągły nasłuch radiowy 24/7 (`systemd` + `rtl_433`):** Usługa systemowa `rtl433-nasluch.service` przechwytująca na żywo transmisje w paśmie `433.92 MHz` (lokalne czujniki pogodowe `Nexus-TH` oraz piloty samochodowe `Ford-CarRemote` ze zmiennym kodem *rolling code*).
-* **Fuzja danych fizycznych i API (`app.py`):** Rozbudowa aplikacji Streamlit do **5 zakładek** (dodanie modułu *Kursy Walut NBP* oraz *Eter Radiowy 433 MHz* porównującego temperaturę i wilgotność z anteny z prognozą Open-Meteo).
+* **Dwupasmowy nasłuch radiowy (`tryb433` / `tryb1090`):** Przełączane usługi `systemd` obsługujące odbiornik **RTL-SDR** z anteną dipolową w Mińsku Mazowieckim:
+  * **433,92 MHz (`rtl433-nasluch.service`):** Dekodowanie ramek radiowych z lokalnych stacji pogodowych (`Nexus-TH`) i czujników bezprzewodowych w eterze (`dane/historia_sdr_433.csv`).
+  * **1090 MHz ADS-B (`dump1090-nasluch.service`):** Bezpośredni odbiór depesz transponderów lotniczych (pozycja GPS, wysokość, prędkość, kurs, numer rejsu) oraz porównanie zasięgu własnej anteny z danymi sieciowymi (`dane/historia_sdr_1090.csv` vs `dane/historia_minsk_api_loty.csv`).
+* **📺 Radar LIVE (odświeżanie co 1s) przez szyfrowany tunel HTTPS:** Lokalny serwer mapy HTTP (`:8088`) wystawiony bezpiecznie przez **Cloudflare Tunnel (`HTTPS`)** z automatycznym startem po restarcie płytki (`radar-live.service`) i samoczynną aktualizacją adresu w `app.py` na GitHubie.
+* **🖥️ Wspólna Telemetria Węzłów Brzegowych:** Niezależne zbieranie parametrów pracy dla obu serwerów (`orangepipcplus` oraz `orangepi-sdr` z pendrive'em 116 GB) z przełącznikiem węzłów w dashboardzie Streamlit.
+
+<details>
+<summary><b>▶ Pokaż kod: Przełącznik pasm radia (tryb433 / tryb1090) oraz usługa autostartu tunelu HTTPS</b></summary>
+
+**Aliasy przełączające tryb pracy odbiornika RTL-SDR (`~/.bashrc`):**
+```bash
+alias tryb433='sudo systemctl stop dump1090-nasluch.service && sudo systemctl start rtl433-nasluch.service'
+alias tryb1090='sudo systemctl stop rtl433-nasluch.service && sudo systemctl start dump1090-nasluch.service'
+```
+
+**Autostart serwera mapy (8088) i tunelu Cloudflare po restarcie (`start_radar_live.sh`):**
+```bash
+python3 -m http.server 8088 --directory /usr/share/dump1090-mutability/html > /tmp/radar_http.log 2>&1 &
+cloudflared tunnel --url http://localhost:8088 > /tmp/cf_tunnel.log 2>&1 &
+sleep 10
+URL_CF=$(grep -o 'https://[a-zA-Z0-9.-]*trycloudflare.com' /tmp/cf_tunnel.log | head -n 1)
+sed -i "s|domyslny_tunel = .*|domyslny_tunel = \"$URL_CF/gmap.html\"|g" app.py
+```
+</details>
+
+---
+
+## Moduł 8: Certyfikowane Państwowe Źródła Danych (IMGW-PIB & GIOŚ)
+**Cel:** Eliminacja błędów modeli numerycznych poprzez migrację na referencyjne stacje pomiarowe.
+
+* **Pogoda i klimat (IMGW-PIB):** Przełączenie pomiarów temperatury, wilgotności, ciśnienia i wiatru na oficjalne stacje synoptyczne **IMGW** (Kraków, Siedlce dla Mińska Mazowieckiego, Sandomierz dla Annopola) z automatycznym mechanizmem zapasowym Open-Meteo.
+* **Jakość powietrza (GIOŚ & Sensor.Community):** Pobór referencyjnych stężeń pyłów zawieszonych **PM2.5 i PM10** z państwowej stacji pomiarowej **GIOŚ Kraków** oraz wyliczanie mediany z fizycznych czujników laserowych **Sensor.Community** dla mniejszych miejscowości.
+
+<details>
+<summary><b>▶ Pokaż kod: Odczyt oficjalnych danych synoptycznych IMGW-PIB (Python)</b></summary>
+
+Fragment pliku [`skrypty/pogoda.py`](../skrypty/pogoda.py):
+```python
+h_imgw = ".".join(["danepubliczne", "imgw", "pl"])
+r = requests.get(f"https://{h_imgw}/api/data/synop/station/{stacja_slug}", timeout=10).json()
+temp = float(r["temperatura"])
+wilg = float(r["wilgotnosc_wzgledna"])
+cisn = float(r["cisnienie"])
+```
+</details>
