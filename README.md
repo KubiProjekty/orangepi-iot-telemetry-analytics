@@ -1,3 +1,8 @@
+### 🚀 Live Dashboard (Streamlit Cloud)
+👉 **Otwórz aplikację na żywo:** [https://orangepi-iot-radar.streamlit.app/](https://orangepi-iot-radar.streamlit.app/)
+
+---
+
 # 🛰️ Orange Pi Edge IoT & SDR Telemetry Analytics
 
 Dwuwęzłowy, w pełni autonomiczny system **Edge Computing, IoT oraz nasłuchu radiowego RTL-SDR** oparty na dwóch komputerach jednopłytkowych **Orange Pi**, lokalnej bazie **SQLite**, repozytorium **GitHub**, hurtowni **Google BigQuery** oraz chmurowym dashboardzie **Streamlit** i **Power BI**.
@@ -41,3 +46,26 @@ Dwuwęzłowy, w pełni autonomiczny system **Edge Computing, IoT oraz nasłuchu 
 - [x] **Etap 4:** Uruchomienie drugiego węzła `orangepi-sdr` z odbiornikiem RTL-SDR, przełącznikiem pasm `433 MHz / 1090 MHz`, wspólną telemetrią sprzętową oraz streamingiem **Radar LIVE (1s)** przez tunel HTTPS Cloudflare z autostartem `systemd`.
 - [ ] **Etap 5 (W toku):** Rozszerzenie hurtowni **Google BigQuery** o tabele radiowe (`historia_sdr_433`, `historia_sdr_1090`, `historia_minsk_api_loty`) i dodanie strony raportowej SDR w **Power BI**.
 - [ ] **Etap 6 (Planowane):** Alerty progowe (Telegram / e-mail) przy przekroczeniu norm smogu lub pojawieniu się rzadkich statków powietrznych w zasięgu anteny.
+
+
+---
+
+## 🟣 Rozbudowa Architektury: Drugi Węzeł `orangepi-sdr` & Oficjalne Stacje Państwowe (Aktualizacja)
+
+### 1. Oficjalne Stacje Państwowe IMGW-PIB & GIOŚ (Węzeł 1: `orangepipcplus`)
+* **Pogoda (IMGW-PIB):** Przełączenie pomiarów meteorologicznych na oficjalne stacje synoptyczne **IMGW** (Kraków, Siedlce dla Mińska Mazowieckiego, Sandomierz dla Annopola) z automatycznym mechanizmem zapasowym Open-Meteo.
+* **Jakość powietrza (GIOŚ & Sensor.Community):** Referencyjne odczyty pyłów zawieszonych **PM2.5 i PM10** z państwowej stacji pomiarowej **GIOŚ Kraków** oraz mediana z fizycznych czujników laserowych **Sensor.Community** dla pozostałych lokalizacji.
+
+### 2. Odbiornik Radiowy RTL-SDR & Radar LIVE (Węzeł 2: `orangepi-sdr`)
+* **Dwupasmowy nasłuch radiowy (`tryb433` / `tryb1090`):** Przełączane usługi `systemd` obsługujące odbiornik RTL-SDR z anteną dipolową w Mińsku Mazowieckim:
+  * **433,92 MHz (`rtl_433`):** Dekodowanie ramek radiowych z lokalnych stacji pogodowych i czujników bezprzewodowych w eterze (`historia_sdr_433.csv`).
+  * **1090 MHz ADS-B (`dump1090-mutability`):** Odbiór na żywo depesz transponderów lotniczych (pozycja GPS, wysokość, prędkość, kurs, numer rejsu) oraz porównanie zasięgu własnej anteny z danymi sieciowymi (`historia_sdr_1090.csv` vs `historia_minsk_api_loty.csv`).
+* **📺 Radar LIVE (odświeżanie co 1s) w chmurze:** Lokalny serwer mapy HTTP (`:8088`) wystawiony bezpiecznie przez szyfrowany tunel **Cloudflare Tunnel (`HTTPS`)** z autostartem po restarcie płytki (`radar-live.service`) i automatyczną aktualizacją linku bezpośrednio w zakładce Streamlit.
+* **🖥️ Wspólna Telemetria Węzłów Brzegowych:** Przełącznik w zakładce telemetrii umożliwiający podgląd temperatury CPU, zużycia pamięci RAM oraz zajętości nośników USB dla obu serwerów brzegowych (`orangepipcplus` oraz `orangepi-sdr`).
+
+### 3. Aktualna Roadmapa Wdrożenia
+- [x] **Etap 1–2:** Węzeł `orangepipcplus`, baza SQLite, synchronizacja GitHub, dashboard Streamlit Cloud, Google BigQuery oraz Power BI.
+- [x] **Etap 3:** Migracja danych pogodowych i smogowych na certyfikowane stacje **IMGW-PIB** oraz **GIOŚ**.
+- [x] **Etap 4:** Uruchomienie drugiego węzła `orangepi-sdr` (RTL-SDR `433 MHz` / `1090 MHz`), wspólnej telemetrii sprzętowej oraz streamingu **Radar LIVE (1s)** przez tunel HTTPS Cloudflare.
+- [ ] **Etap 5 (W toku):** Rozszerzenie hurtowni **Google BigQuery** o tabele radiowe (`historia_sdr_433`, `historia_sdr_1090`, `historia_minsk_api_loty`) i dodanie strony analitycznej SDR w **Power BI**.
+- [ ] **Etap 6 (Planowane):** Powiadomienia i alerty progowe (Telegram / e-mail) przy przekroczeniu norm smogu lub wykryciu rzadkich statków powietrznych.
