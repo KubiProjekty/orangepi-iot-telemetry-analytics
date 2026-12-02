@@ -779,6 +779,6 @@ elif zakladka == "🛰️ Radar SDR 1090 MHz vs API":
 
 elif zakladka == "📺 Radar LIVE (1s)":
     st.subheader("📺 Prywatny Radar Lotniczy LIVE (odświeżanie co 1 sekundę prosto z anteny RTL-SDR)")
-    domyslny_tunel = "https://cst-fully-having-forums.trycloudflare.com/gmap.html"
+    domyslny_tunel = "https://counting-coupled-movies-builder.trycloudflare.com/gmap.html"
     adres_live = st.text_input("Adres tunelu HTTPS (Cloudflare Tunnel):", value=domyslny_tunel)
     st.components.v1.iframe(adres_live, height=780, scrolling=True)
